@@ -1,0 +1,20 @@
+{
+  "terms": {
+    "commitment": { "amount": 250000, "currency": "EUR" },
+    "form": "deposit",
+    "on_arrived": "apply_to_bill",
+    "on_no_show": {
+      "forfeit": { "amount": 250000, "currency": "EUR" },
+      "recipient": "https://venue.example/.well-known/ucp"
+    },
+    "authority": "https://attest.example/.well-known/ucp",
+    "arriving_party": "buyer",
+    "withdrawal_deadline": null
+  },
+  "timing": {
+    "starts_at": "2027-09-18T15:00:00+02:00",
+    "arrival_window": { "opens_before": "PT1H", "closes_after": "PT2H" },
+    "contest_window": "P3D"
+  },
+  "state": "expected"
+}

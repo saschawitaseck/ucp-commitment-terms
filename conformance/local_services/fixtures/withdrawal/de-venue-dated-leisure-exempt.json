@@ -1,0 +1,21 @@
+{
+  "id": "de-venue-dated-leisure-exempt",
+  "law": "Directive 2011/83/EU Art. 16(l): services related to leisure activities with a specific date or period of performance",
+  "scenario": {
+    "jurisdiction": "DE",
+    "sale_context": "distance",
+    "exemption": "art16l",
+    "tz": "Europe/Berlin",
+    "buyer_tz": "Europe/Berlin"
+  },
+  "concluded_at": "2026-12-11T15:00:00+01:00",
+  "expect_withdrawal_deadline": null,
+  "why": "A venue hire for a dated event is exempt. No right exists, so the business states null. Absent would mean 'not stated', which a platform cannot tell apart from a business that never computed it.",
+  "wrong_answers": [
+    {
+      "answer": "(key absent)",
+      "behaviour": "omits the key when no right applies",
+      "costs": "the platform cannot show 'no withdrawal right' and must guess"
+    }
+  ]
+}

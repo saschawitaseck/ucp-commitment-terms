@@ -1,0 +1,4 @@
+request                                                              UCP reference (observed)     draft-09 default (global key)
+platform core:     POST /carts            (key K, cart body)         201 cart_1                   201 new
+platform core:     POST /checkout-sessions (same key K, other body)  201 chk_1                    409 Conflict (key seen with a different payload)
+platform discount: POST /carts            (same key K, same cart body) 201 cart_2                   201 replay of core's cart (another platform's resource)

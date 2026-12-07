@@ -1,0 +1,20 @@
+{
+  "terms": {
+    "commitment": { "amount": 8900, "currency": "USD" },
+    "form": "agreed_obligation",
+    "on_arrived": "apply_to_bill",
+    "on_no_show": {
+      "forfeit": { "amount": 0, "currency": "USD" },
+      "recipient": "https://plumber.example/.well-known/ucp"
+    },
+    "authority": "https://attest.example/.well-known/ucp",
+    "arriving_party": "business",
+    "withdrawal_deadline": null
+  },
+  "timing": {
+    "starts_at": "2027-02-11T13:00:00-05:00",
+    "arrival_window": { "opens_before": "PT0M", "closes_after": "PT3H" },
+    "contest_window": "P2D"
+  },
+  "state": "expected"
+}

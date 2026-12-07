@@ -1,0 +1,25 @@
+{
+  "id": "us-oh-429-presidents-day",
+  "law": "16 CFR 429.1(a); 429.0(f) business day; 5 U.S.C. 6103 (Washington's Birthday, third Monday of February)",
+  "scenario": {
+    "jurisdiction": "US-OH",
+    "sale_context": "off_premises",
+    "tz": "America/New_York",
+    "buyer_tz": "America/New_York"
+  },
+  "concluded_at": "2027-02-11T18:00:00-05:00",
+  "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+  "why": "Sold at the buyer's home on Thu 11 Feb. Business days: Fri 12, Sat 13 (Saturdays count), Sun 14 excluded, Mon 15 excluded (federal holiday), Tue 16. The right ends at midnight at the end of Tue 16 Feb, buyer's local time.",
+  "wrong_answers": [
+    {
+      "answer": "2027-02-16T00:00:00-05:00",
+      "behaviour": "ignores the federal holiday",
+      "costs": "one day of the buyer's right"
+    },
+    {
+      "answer": "2027-02-17T00:00:00Z",
+      "behaviour": "midnight in UTC",
+      "costs": "ends the right at 19:00 EST on Tue 16 Feb, five hours early"
+    }
+  ]
+}

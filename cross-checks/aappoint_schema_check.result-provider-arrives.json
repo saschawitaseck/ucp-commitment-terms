@@ -1,0 +1,91 @@
+{
+  "emitted": {
+    "state": "final",
+    "commitment_terms": {
+      "commitment": {
+        "amount": 15000,
+        "currency": "USD"
+      },
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+        "forfeit": {
+          "amount": 15000,
+          "currency": "USD"
+        },
+        "recipient": "https://stub-business.example/.well-known/ucp"
+      },
+      "authority": "https://attendance-authority.example/.well-known/ucp",
+      "arriving_party": "business",
+      "immediate_start_requested": false,
+      "concluded_at": "2027-02-01T09:00:00-05:00",
+      "withdrawal_deadline": "2027-02-05T00:00:00-05:00",
+      "form": "prepaid_balance"
+    },
+    "timing": {
+      "starts_at": "2027-02-23T10:00:00-05:00",
+      "arrival_window": {
+        "opens_before": "PT30M",
+        "closes_after": "PT2H"
+      },
+      "contest_window": "P2D"
+    },
+    "declared_sources": [
+      {
+        "type": "business_staff",
+        "operator": "https://stub-business.example/.well-known/ucp",
+        "party": "business"
+      },
+      {
+        "type": "buyer_device",
+        "operator": "https://stub-platform.example/.well-known/ucp",
+        "party": "buyer"
+      }
+    ],
+    "events": [
+      {
+        "booking_id": "bkg_00004",
+        "type": "commitment.forfeit",
+        "final_state": "no_show",
+        "emitted_at": "2027-03-10T00:00:00-05:00",
+        "authority": "https://attendance-authority.example/.well-known/ucp",
+        "signature": "stub"
+      }
+    ],
+    "determination": {
+      "booking_id": "bkg_00004",
+      "state": "no_show",
+      "basis": "window_closed",
+      "determined_at": "2027-02-23T12:00:00-05:00",
+      "authority": "https://attendance-authority.example/.well-known/ucp",
+      "contest_closes_at": "2027-02-25T12:00:00-05:00",
+      "absence_only": false,
+      "signature": "stub"
+    },
+    "outcome": {
+      "type": "commitment.forfeit",
+      "amount": {
+        "amount": 15000,
+        "currency": "USD"
+      },
+      "final_not_before": "2027-02-25T12:00:00-05:00"
+    },
+    "outcome_event": {
+      "booking_id": "bkg_00004",
+      "type": "commitment.forfeit",
+      "final_state": "no_show",
+      "emitted_at": "2027-03-10T00:00:00-05:00",
+      "authority": "https://attendance-authority.example/.well-known/ucp",
+      "signature": "stub"
+    }
+  },
+  "checks": {
+    "commitment_terms": [
+      "(root): Additional properties are not allowed ('arriving_party', 'concluded_at', 'immediate_start_requested', 'withdrawal_deadline' were unexpected)"
+    ],
+    "timing": [],
+    "determination": [],
+    "declared_sources[] as $defs/source": [],
+    "outcome_event": [],
+    "commitment_terms_core_only": []
+  }
+}

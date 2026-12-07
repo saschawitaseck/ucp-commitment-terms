@@ -1,0 +1,20 @@
+{
+  "id": "us-oh-429-across-dst",
+  "law": "16 CFR 429.1(a); 429.0(f)",
+  "scenario": {
+    "jurisdiction": "US-OH",
+    "sale_context": "off_premises",
+    "tz": "America/New_York",
+    "buyer_tz": "America/New_York"
+  },
+  "concluded_at": "2027-03-11T18:00:00-05:00",
+  "expect_withdrawal_deadline": "2027-03-16T00:00:00-04:00",
+  "why": "Sold Thu 11 Mar (EST). Business days Fri 12, Sat 13, Mon 15 (Sun 14 excluded, and the day clocks spring forward). The deadline is local midnight at the end of Mon 15 Mar, which is in EDT: the offset of the deadline differs from the offset of the sale.",
+  "wrong_answers": [
+    {
+      "answer": "2027-03-16T00:00:00-05:00",
+      "behaviour": "keeps the sale's offset",
+      "costs": "names 01:00 EDT, an hour after the right ended"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "description": "Softener buyer withdraws Mon 15 Feb 21:00 EST, before the 429 deadline (end of Tue 16 Feb).",
+  "terms_fixture": "fixtures/terms/softener-us.json",
+  "business_profile": "https://plumber.example/.well-known/ucp",
+  "declared_sources": [
+    {
+      "type": "business_staff",
+      "party": "business"
+    },
+    {
+      "type": "buyer_device",
+      "party": "buyer"
+    }
+  ],
+  "withdrawal_at": "2027-02-15T21:00:00-05:00",
+  "expect": {
+    "outcome": "release",
+    "why": "withdrawal received before withdrawal_deadline"
+  }
+}

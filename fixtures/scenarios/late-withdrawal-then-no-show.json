@@ -1,0 +1,34 @@
+{
+  "description": "Withdrawal arrives Wed 17 Feb 09:00 EST, after the deadline, so it does not release. Nobody is home on 23 Feb; the buyer had a day-of confirmation channel and stayed silent.",
+  "terms_fixture": "fixtures/terms/softener-us.json",
+  "business_profile": "https://plumber.example/.well-known/ucp",
+  "declared_sources": [
+    {
+      "type": "business_staff",
+      "party": "business"
+    },
+    {
+      "type": "buyer_device",
+      "party": "buyer"
+    }
+  ],
+  "withdrawal_at": "2027-02-17T09:00:00-05:00",
+  "determination": {
+    "booking_id": "bk_1",
+    "state": "no_show",
+    "determined_at": "2027-02-23T12:00:01-05:00",
+    "authority": "https://attest.example/.well-known/ucp",
+    "basis": "window_closed",
+    "absence_only": true,
+    "contest_closes_at": "2027-02-25T12:00:00-05:00",
+    "signature": "eyJhbGciOiJFUzI1NiJ9..sig"
+  },
+  "expect": {
+    "outcome": "forfeit",
+    "amount": {
+      "amount": 15000,
+      "currency": "USD"
+    },
+    "final_not_before": "2027-02-25T12:00:00-05:00"
+  }
+}

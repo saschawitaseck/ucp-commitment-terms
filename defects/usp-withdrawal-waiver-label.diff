@@ -1,0 +1,13 @@
+diff --git a/tests/vectors/flow/bq-flow-withdrawal-waiver-acknowledgement.json b/tests/vectors/flow/bq-flow-withdrawal-waiver-acknowledgement.json
+index 7e0f5da..429f6dd 100644
+--- a/tests/vectors/flow/bq-flow-withdrawal-waiver-acknowledgement.json
++++ b/tests/vectors/flow/bq-flow-withdrawal-waiver-acknowledgement.json
+@@ -21,7 +21,7 @@
+               "kind": "question",
+               "id": "withdrawal_waiver",
+               "label": {
+-                "plain": "I ask for the service to start within 14 days and accept that I lose my right to withdraw."
++                "plain": "I ask for the service to start before my 14-day withdrawal period ends. I understand that I lose my right to withdraw once the service has been fully performed, and that if I withdraw before then I pay for what has been provided."
+               },
+               "schema": {
+                 "type": "boolean",

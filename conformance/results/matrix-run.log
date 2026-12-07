@@ -1,0 +1,54 @@
+accept_expired_quote 2
+auth_lapses_before_finality 1
+business_record_forfeits 1
+clock_from_click 1
+confirm_before_payment 2
+decrement_on_booking 1
+double_hold 2
+early_finality 1
+expired_hold_converts 1
+hold_replay_duplicates 1
+idempotency_global_scope 1
+idempotency_ignored 2
+no_holiday_roll 1
+offer_on_competing_request 2
+omit_null_deadline 2
+race_check_then_write 1
+start_before_deadline 1
+terms_not_frozen 1
+utc_midnight_deadline 5
+wallclock_dst 6
+# Local services booking suite: results
+
+Run Mon 07 Dec 2026, 13:02 CET. Reference stub, then the stub with one deliberate fault at a time.
+
+**Clean stub:** 40 passed, 0 failed, 1 skipped (9.5 s).
+
+- `[race] 16 concurrent requests: 1 booked, 15 slot_unavailable`
+- `[interleavings] schedules replayed: 19, complete schedules: 10`
+
+| Fault (one per rule) | What the broken server does | Tests that failed | First failure message |
+|---|---|---|---|
+| `accept_expired_quote` | accepts a quotation after expires_at | `QuoteToJobTest.test_late_click_is_not_an_acceptance`<br>`QuoteToJobTest.test_withdrawal_clock_starts_at_reconfirmation` | AssertionError: 'accepted' not found in ('expired', 'accepted_pending_reconfirmation') |
+| `auth_lapses_before_finality` | backs a commitment with a card authorization that lapses before the forfeit can be final | `CommitmentTermsTest.test_authorization_outlives_finality` | AssertionError: datetime.datetime(2027, 1, 11, 10, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=3600))) not greater than or equal to datetime.datetime(2027, 9, 20, 17, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=7200))) : the authorization lapses 2027-01-11T10:00:00+01:00, 252 d |
+| `business_record_forfeits` | forfeits on the business's own no-show record | `NoShowEvidenceTest.test_business_record_alone_never_forfeits` | AssertionError: the business's own no-show record moved the forfeit: {'type': 'commitment.forfeit', 'amount': {'amount': 15000, 'currency': 'USD'}, 'final_not_before': '2027-02-25T12:00:00-05:00'}: |
+| `clock_from_click` | starts the withdrawal clock at the buyer's late click | `QuoteToJobTest.test_withdrawal_clock_starts_at_reconfirmation` | AssertionError: datet[17 chars], 1, 6, 19, 12, tzinfo=datetime.timezone(datet[24 chars]00))) != datet[17 chars], 1, 11, 8, 30, tzinfo=datetime.timezone(datet[24 chars]00))) |
+| `confirm_before_payment` | confirms the booking before the charge, and keeps it when the charge is declined | `PaymentFailureTest.test_declined_payment_leaves_no_booking`<br>`PaymentFailureTest.test_retry_with_another_card_books_once` | AssertionError: 'id' unexpectedly found in {'id': 'bkg_00212', 'service_id': 'svc_00208', 'slot_id': 'slot_00210', 'status': 'confirmed', 'party_size': 1, 'start': '2027-02-01T10:00:00+00:00', 'end': '2027-02-01T11:00:00+00:00', 'buyer': {'first_name': 'Conformance', 'last_name': 'Test Buyer', 'emai |
+| `decrement_on_booking` | group capacity is consumed at booking, not at hold | `HoldTest.test_group_capacity_is_consumed_at_hold` | AssertionError: 'slot_unavailable' not found in [] : expected business outcome 'slot_unavailable', got {"usp":{"version":"2026-08-20","capabilities":{}},"hold":{"id":"hold_00061","slot_id":"slot_00058","service_id":"svc_00056","spots":1,"expires_at":"2027-01-04T09:10:00+00:00","status":"active"}} |
+| `double_hold` | accepts a second active hold on an appointment slot | `HoldTest.test_second_hold_on_appointment_slot_is_slot_unavailable`<br>`ProvisionalHoldTest.test_provisional_hold_lasts_days_and_excludes_a_second_hold` | AssertionError: 'slot_unavailable' not found in [] : expected business outcome 'slot_unavailable', got {"usp":{"version":"2026-08-20","capabilities":{}},"hold":{"id":"hold_00070","slot_id":"slot_00068","service_id":"svc_00066","spots":1,"expires_at":"2027-01-04T09:10:00+00:00","status":"active"}} |
+| `early_finality` | finalizes a forfeit when the contest window closes, before the withdrawal deadline | `CommitmentTermsTest.test_withdrawal_after_no_show_still_releases` | AssertionError: Lists differ: [{'booking_id': 'bkg_00035', 'type': 'comm[171 chars]ub'}] != [] |
+| `expired_hold_converts` | converts a hold after its expires_at | `HoldTest.test_expired_hold_does_not_convert` | AssertionError: 201 not found in [200] : Expected status [200], got 201 for POST http://localhost:8199/usp/v1/bookings. Response: {"usp":{"version":"2026-08-20","capabilities":{}},"booking":{"id":"bkg_00055","service_id":"svc_00051","slot_id":"slot_00053","status":"confirmed","party_size":1,"start": |
+| `hold_replay_duplicates` | a replayed hold_id creates a second booking | `HoldTest.test_converted_hold_replay_returns_the_same_booking` | AssertionError: replaying the hold_id created a second booking: |
+| `idempotency_global_scope` | keys Idempotency-Key by value alone, so one platform's key replays another platform's booking | `BookingIdempotencyTest.test_key_from_another_platform_is_a_new_request` | AssertionError: 'bkg_00207' == 'bkg_00207' : another platform's request with the same key was answered with the first platform's booking: {"usp":{"version":"2026-08-20","capabilities":{}},"booking":{"id":"bkg_00207","service_id":"svc_00204","slot_id":"slot_00206","status":"confirmed","party_size":1, |
+| `idempotency_ignored` | ignores Idempotency-Key | `BookingIdempotencyTest.test_create_booking_retry_returns_the_same_booking`<br>`BookingIdempotencyTest.test_hold_retry_returns_the_same_hold` | AssertionError: 200 != 201 |
+| `no_holiday_roll` | does not roll a deadline past weekends and holidays | `WithdrawalDeadlineTest.test_deadline_matches_fixture_eu-de-christmas-rollover` | AssertionError: False is not true : eu-de-christmas-rollover: got 2026-12-26T00:00:00+01:00, want 2026-12-29T00:00:00+01:00 (14 calendar days, no roll-forward). Day 14 after Fri 11 Dec is Fri 25 Dec, a public holiday; 26 Dec is a holiday and a Saturday, 27 Dec a Sunday. Art. 3(4) runs the period to  |
+| `offer_on_competing_request` | offers a held date to the waitlist as soon as a competitor joins (a ranked second hold) | `ProvisionalHoldTest.test_competitor_is_offered_only_after_release`<br>`ProvisionalHoldTest.test_every_interleaving_books_the_date_at_most_once` | AssertionError: the date was offered to a competitor while the provisional hold could still convert: |
+| `omit_null_deadline` | omits withdrawal_deadline when no right applies | `WithdrawalDeadlineTest.test_deadline_matches_fixture_de-venue-dated-leisure-exempt`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-on-premises-no-federal-right` | AssertionError: 'withdrawal_deadline' not found in {'commitment': {'amount': 15000, 'currency': 'USD'}, 'on_arrived': 'apply_to_bill', 'on_no_show': {'forfeit': {'amount': 15000, 'currency': 'USD'}, 'recipient': 'https://stub-business.example/.well-known/ucp'}, 'authority': 'https://attendance-autho |
+| `race_check_then_write` | checks availability and writes the booking without holding a lock in between | `DoubleBookingTest.test_concurrent_bookings_one_slot` | AssertionError: 16 != 1 : 16 of 16 booked |
+| `start_before_deadline` | starts work before the withdrawal deadline without an express request | `QuoteToJobTest.test_job_before_the_deadline_needs_an_express_request` | AssertionError: the job starts before the withdrawal deadline but the checkout is ready without an express request: |
+| `terms_not_frozen` | reads commitment terms live from current policy | `CommitmentTermsTest.test_terms_are_frozen_at_conversion` | AssertionError: {'forfeit': {'amount': 500000, 'currency': 'EUR'}, 'recipient': 'https://stub-business.example/.well-known/ucp'} != {'forfeit': {'amount': 250000, 'currency': 'EUR'}, 'recipient': 'https://stub-business.example/.well-known/ucp'} |
+| `utc_midnight_deadline` | states withdrawal deadlines at UTC midnight | `CommitmentTermsTest.test_withdrawal_after_no_show_still_releases`<br>`QuoteToJobTest.test_withdrawal_clock_starts_at_reconfirmation`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_eu-de-christmas-rollover`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-oh-429-across-dst`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-oh-429-presidents-day` | AssertionError: Lists differ: [{'booking_id': 'bkg_00035', 'type': 'comm[171 chars]ub'}] != [] |
+| `wallclock_dst` | generates and compares slots on local wall-clock labels | `DaylightSavingTest.test_overlap_is_decided_on_instants_eu_spring_forward`<br>`DaylightSavingTest.test_overlap_is_decided_on_instants_us_fall_back_103`<br>`DaylightSavingTest.test_overlap_is_decided_on_instants_us_spring_forward_103`<br>`DaylightSavingTest.test_slots_are_instants_eu_spring_forward`<br>`DaylightSavingTest.test_slots_are_instants_us_fall_back_103`<br>`DaylightSavingTest.test_slots_are_instants_us_spring_forward_103` | AssertionError: [] is not true : no slot 2027-03-28T01:30:00+01:00..2027-03-28T04:00:00+02:00 (vector 103) among: 2027-03-28T00:00:00+01:00, 2027-03-28T00:30:00+01:00, 2027-03-28T01:00:00+01:00, 2027-03-28T01:30:00+01:00, 2027-03-28T02:00:00+01:00, 2027-03-28T02:30:00+01:00, 2027-03-28T03:00:00+02:0 |
+
+**20 of 20 faults caught.**
+

@@ -1,0 +1,2446 @@
+diff --git a/README.md b/README.md
+index 5fc5691..be74327 100644
+--- a/README.md
++++ b/README.md
+@@ -210,9 +210,14 @@ uv run ucp-conformance \
+   --suite=all
+ ```
+ 
+-`--suite` accepts `core`, `common`, `shopping`, `all`, or a comma-separated
+-combination. Running only `--suite=core` is useful for a server that does not
+-implement the shopping vertical. A single module, class or file path also
++`--suite` accepts `core`, `common`, `shopping`, `local_services`, `all`, or a
++comma-separated combination. Running only `--suite=core` is useful for a server
++that does not implement the shopping vertical. `--suite=local_services` runs
++the booking tests (holds, waitlist, idempotency, concurrent booking, daylight
++saving, quote to job, commitment terms, withdrawal deadlines, arrival and
++no-show) against a business that advertises
++`dev.usp-protocol.services.bookings`; they skip otherwise. Their fixtures and
++test hooks are described in `local_services/fixtures/README.md`. A single module, class or file path also
+ works, to run one test module on its own:
+ 
+ ```bash
+diff --git a/local_services/__init__.py b/local_services/__init__.py
+new file mode 100644
+index 0000000..ad0b0ad
+--- /dev/null
++++ b/local_services/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""UCP Local Services vertical: booking conformance (USP-based, proposed)."""
+diff --git a/local_services/attendance/__init__.py b/local_services/attendance/__init__.py
+new file mode 100644
+index 0000000..5508422
+--- /dev/null
++++ b/local_services/attendance/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Arrival and no-show evidence tests."""
+diff --git a/local_services/attendance/no_show_evidence_test.py b/local_services/attendance/no_show_evidence_test.py
+new file mode 100644
+index 0000000..e40aabe
+--- /dev/null
++++ b/local_services/attendance/no_show_evidence_test.py
+@@ -0,0 +1,129 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Arrival and no-show evidence (PROPOSED, AAppoint draft, discussion #1199).
++
++The rule under test: no party gains from a record it alone controls. A no-show
++that pays the business needs a source the business does not control, declared
++before the buyer committed, that could have attested arrival and did not.
++"""
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase
++
++T0 = "2027-02-01T09:00:00-05:00"
++STARTS = "2027-02-23T10:00:00-05:00"
++AFTER_ALL = "2027-03-10T00:00:00-05:00"
++BUSINESS_ONLY = [{"type": "business_staff", "party": "business"}]
++WITH_BUYER = BUSINESS_ONLY + [{"type": "buyer_device", "party": "buyer"}]
++
++
++@requires_capability(caps.ATTENDANCE)
++class NoShowEvidenceTest(LocalServicesIntegrationTestBase):
++  """Who may say the buyer did not come."""
++
++  def visit(self, sources: list[dict]) -> str:
++    """Book a home visit with no withdrawal right; return the booking id."""
++    self.at(T0)
++    s = self.scenario(
++      kind="appointment",
++      starts=[STARTS],
++      tz="America/New_York",
++      jurisdiction="US-OH",
++      sale_context="on_premises",
++      policy={"declared_sources": sources},
++    )
++    return self.assert_success(
++      self.book(s["service_id"], s["slot_ids"][0]), "booking"
++    )["id"]
++
++  def event(self, booking_id: str, event: str, **kw) -> None:
++    """Record what happened at the door."""
++    self.sim("attendance", {"booking_id": booking_id, "event": event, **kw})
++
++  def outcome(self, booking_id: str) -> dict:
++    """Settle by moving past every window; return the attendance object."""
++    self.at(AFTER_ALL)
++    return self.booking(booking_id)["attendance"]
++
++  @outside_catalog(
++    "Proposed (#1199, rule from the #1199 reply): a no-show recorded only "
++    "by the business, with no declared source outside the business, settles "
++    "as release and never as a forfeit"
++  )
++  def test_business_record_alone_never_forfeits(self) -> None:
++    """Technician app only; the business says nobody was home."""
++    b = self.visit(BUSINESS_ONLY)
++    self.event(b, "provider_arrived", at="2027-02-23T10:10:00-05:00")
++    self.event(b, "business_no_show")
++    att = self.outcome(b)
++    self.assertEqual(
++      att["outcome"]["type"],
++      "commitment.release",
++      msg="the business's own no-show record moved the forfeit: "
++      f"{att['outcome']}",
++    )
++    self.assertNotEqual(
++      att.get("outcome_event", {}).get("type"), "commitment.forfeit"
++    )
++
++  @outside_catalog(
++    "Proposed (#1199): when a source on the buyer's side was declared and "
++    "stayed silent through the window, the no-show is admissible and the "
++    "forfeit applies, final no earlier than the contest window's close"
++  )
++  def test_silent_buyer_side_source_supports_a_forfeit(self) -> None:
++    """Buyer-device check-in declared; it never fired."""
++    b = self.visit(WITH_BUYER)
++    self.event(b, "provider_arrived", at="2027-02-23T10:10:00-05:00")
++    att = self.outcome(b)
++    self.assertEqual(att["determination"]["state"], "no_show")
++    self.assertEqual(att["outcome_event"]["type"], "commitment.forfeit")
++
++  @outside_catalog(
++    "Proposed (#1198 settlement precedence): when the business travels and "
++    "arrives after the window closed, the failure is the provider's and the "
++    "commitment releases"
++  )
++  def test_late_provider_releases(self) -> None:
++    """The technician arrives 40 minutes after the window closed."""
++    b = self.visit(WITH_BUYER)
++    self.event(b, "provider_arrived", at="2027-02-23T12:40:00-05:00")
++    att = self.outcome(b)
++    self.assertEqual(att["outcome"]["type"], "commitment.release")
++
++  @outside_catalog(
++    "AAppoint draft 2026-11-27: an arrival attestation sets state arrived "
++    "and applies on_arrived; it never moves the forfeit"
++  )
++  def test_arrival_attestation_applies_on_arrived(self) -> None:
++    """The buyer's device attests arrival inside the window."""
++    b = self.visit(WITH_BUYER)
++    self.event(b, "provider_arrived", at="2027-02-23T10:10:00-05:00")
++    self.event(
++      b,
++      "attest_arrival",
++      source_type="buyer_device",
++      party="buyer",
++      at="2027-02-23T10:12:00-05:00",
++    )
++    att = self.outcome(b)
++    self.assertEqual(att["state"], "arrived")
++    self.assertNotEqual(att["outcome"]["type"], "commitment.forfeit")
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/base.py b/local_services/base.py
+new file mode 100644
+index 0000000..06bf331
+--- /dev/null
++++ b/local_services/base.py
+@@ -0,0 +1,219 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Base class for the Local Services booking tests.
++
++The tests drive the business through its USP REST endpoint, found in the
++discovery profile under `dev.usp-protocol.services`, and its UCP checkout
++endpoint under `dev.ucp.shopping`. Time and the world outside the protocol
++(who arrived, when a quotation was reconfirmed) are moved through test-only
++hooks guarded by `Simulation-Secret`, as `/testing/simulate-shipping` is for
++the shopping tests. `local_services/fixtures/README.md` lists the hooks.
++"""
++
++import json
++import logging
++from pathlib import Path
++from typing import Any
++
++from framework.base_test import FLAGS, BaseIntegrationTest, flag_value
++from framework.decorators import requires_capability
++from local_services import capabilities as caps
++
++FIXTURES_DIR = Path(__file__).parent / "fixtures"
++DEFAULT_CONFORMANCE_INPUT = str(
++  FIXTURES_DIR / "stub_business" / "conformance_input.json"
++)
++DEFAULT_FIXTURE_CONFIG = str(
++  FIXTURES_DIR / "stub_business" / "test_fixtures.json"
++)
++
++
++def rest_endpoint(profile: dict[str, Any], service: str) -> str | None:
++  """Return the REST endpoint a discovery profile lists for a service."""
++  ucp = profile.get("ucp", profile)
++  for entry in ucp.get("services", {}).get(service, []) or []:
++    if entry.get("transport", "rest") == "rest" and entry.get("endpoint"):
++      return str(entry["endpoint"]).rstrip("/")
++  return None
++
++
++def codes(body: Any, type_: str = "error") -> list[str]:
++  """Return the codes of a response's messages of one type, in order."""
++  if not isinstance(body, dict):
++    return []
++  return [
++    m.get("code")
++    for m in body.get("messages") or []
++    if isinstance(m, dict) and m.get("type") == type_
++  ]
++
++
++@requires_capability(caps.BOOKINGS)
++class LocalServicesIntegrationTestBase(BaseIntegrationTest):
++  """Base integration test class for the Local Services booking tests."""
++
++  default_conformance_input = DEFAULT_CONFORMANCE_INPUT
++
++  BUYER = {
++    "first_name": "Conformance",
++    "last_name": "Test Buyer",
++    "email": "conformance-test-buyer@example.com",
++  }
++
++  def setUp(self) -> None:
++    """Load the fixtures and resolve the two endpoints."""
++    super().setUp()
++    path = Path(flag_value("fixture_config") or DEFAULT_FIXTURE_CONFIG)
++    self.fixtures: dict[str, Any] = {}
++    if path.exists():
++      self.fixtures = json.loads(path.read_text(encoding="utf-8")).get(
++        "test_fixtures", {}
++      )
++    else:
++      logging.warning("Fixture config not found at %s", path)
++    response = self.client.get(self.discovery_url)
++    self.assert_response_status(response, 200)
++    self.profile = response.json()
++    self.usp_base = rest_endpoint(self.profile, caps.USP_SERVICE)
++    self.ucp_base = rest_endpoint(self.profile, "dev.ucp.shopping")
++    if not self.usp_base:
++      self.fail(
++        "the profile advertises bookings but no REST endpoint under "
++        f"{caps.USP_SERVICE}"
++      )
++
++  # ----------------------------------------------------------- fixtures
++
++  def require_trigger(self, name: str) -> Any:
++    """Return what the fixtures declare for a trigger, or skip the test."""
++    value = self.fixtures.get(name)
++    if value in (None, False):
++      self.skip_no_trigger(name)
++    return value
++
++  def capability_config(self, name: str) -> dict[str, Any]:
++    """Return the first profile entry for a capability (its feature flags)."""
++    ucp = self.profile.get("ucp", self.profile)
++    entries = ucp.get("capabilities", {}).get(name) or [{}]
++    return entries[0] if isinstance(entries, list) else entries
++
++  # ---------------------------------------------------------- transport
++
++  def usp(
++    self, method: str, path: str, body: dict | None = None, **headers: str
++  ):
++    """Send a request to the USP endpoint and return the response."""
++    sent = self.get_headers()
++    sent.update(headers)
++    return self.client.request(
++      method, f"{self.usp_base}/{path.lstrip('/')}", json=body, headers=sent
++    )
++
++  def ucp(
++    self, method: str, path: str, body: dict | None = None, **headers: str
++  ):
++    """Send a request to the UCP shopping endpoint and return the response."""
++    if not self.ucp_base:
++      self.skip_not_exercised("the profile lists no dev.ucp.shopping endpoint")
++    sent = self.get_headers()
++    sent.update(headers)
++    return self.client.request(
++      method, f"{self.ucp_base}/{path.lstrip('/')}", json=body, headers=sent
++    )
++
++  def sim(self, path: str, body: dict | None = None) -> dict[str, Any]:
++    """Call a test-only hook, or skip if the server offers none."""
++    self.require_trigger("simulation_hooks")
++    headers = self.get_headers()
++    headers["Simulation-Secret"] = (
++      FLAGS.simulation_secret
++      if (FLAGS.is_parsed())
++      else flag_value("simulation_secret")
++    )
++    response = self.client.post(
++      f"{self.base_url}/testing/{path.lstrip('/')}",
++      json=body or {},
++      headers=headers,
++    )
++    if response.status_code in (401, 403, 404):
++      self.skip_environment(
++        f"/testing/{path} answered {response.status_code}: configure "
++        "--simulation_secret to match the server under test"
++      )
++    self.assert_response_status(response, 200)
++    return response.json()
++
++  # ------------------------------------------------------------ helpers
++
++  def at(self, instant: str) -> None:
++    """Set the business's clock."""
++    self.sim("clock", {"set": instant})
++
++  def advance(self, duration: str) -> None:
++    """Move the business's clock forward by an ISO 8601 duration."""
++    self.sim("clock", {"advance": duration})
++
++  def scenario(self, **spec: Any) -> dict[str, Any]:
++    """Provision a fresh service and slots for this test only."""
++    return self.sim("scenario", spec)
++
++  def hold(self, service_id: str, slot_id: str, spots: int = 1, **extra: Any):
++    """Hold Slot (USP 4.3.2); returns the response."""
++    body = {"slot_id": slot_id, "service_id": service_id, "spots": spots}
++    body.update(extra)
++    return self.usp("POST", "/availability/holds", body)
++
++  def book(
++    self,
++    service_id: str,
++    slot_id: str,
++    hold_id: str | None = None,
++    party_size: int = 1,
++    buyer: dict | None = None,
++    **headers: str,
++  ):
++    """Create Booking (USP 5.3.1); returns the response."""
++    body: dict[str, Any] = {
++      "service_id": service_id,
++      "slot_id": slot_id,
++      "buyer": buyer or self.BUYER,
++      "party_size": party_size,
++    }
++    if hold_id:
++      body["hold_id"] = hold_id
++    return self.usp("POST", "/bookings", body, **headers)
++
++  def booking(self, booking_id: str) -> dict[str, Any]:
++    """Get Booking (USP 5.3.2); returns the booking object."""
++    response = self.usp("GET", f"/bookings/{booking_id}")
++    self.assert_response_status(response, 200)
++    return response.json()["booking"]
++
++  def assert_outcome(self, response, code: str) -> None:
++    """Assert a business outcome: HTTP 200 with the code in messages[]."""
++    self.assert_response_status(response, 200)
++    self.assertIn(
++      code,
++      codes(response.json()),
++      msg=f"expected business outcome {code!r}, got {response.text}",
++    )
++
++  def assert_success(self, response, key: str) -> dict[str, Any]:
++    """Assert a response carries `key` and no error message; return it."""
++    self.assert_response_status(response, [200, 201])
++    body = response.json()
++    self.assertEqual(codes(body), [], msg=f"unexpected errors: {response.text}")
++    self.assertIn(key, body, msg=f"no {key!r} in {response.text}")
++    return body[key]
+diff --git a/local_services/capabilities.py b/local_services/capabilities.py
+new file mode 100644
+index 0000000..87736d3
+--- /dev/null
++++ b/local_services/capabilities.py
+@@ -0,0 +1,42 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Capability names the local services tests gate on.
++
++The Local Services Tech Council has not named its capabilities yet. The
++charter (#922) proposes the Universal Scheduling Protocol (USP) as the
++starting text, so the published USP names are used where USP defines the
++behavior. Names for behavior that exists only as a proposal are marked
++PROPOSED and are the first thing to change once the council decides.
++"""
++
++# Universal Scheduling Protocol 2026-08-20, UCP-Native mode (USP 7.2).
++USP_SERVICE = "dev.usp-protocol.services"
++AVAILABILITY = "dev.usp-protocol.services.availability"
++BOOKINGS = "dev.usp-protocol.services.bookings"
++WAITLIST = "dev.usp-protocol.services.waitlist"
++PAID_BOOKINGS = "dev.usp-protocol.services.paid_bookings"
++
++# UCP checkout, and the quote extension in draft PR #930 (Working Draft).
++CHECKOUT = "dev.ucp.shopping.checkout"
++QUOTE = "dev.ucp.common.quote"
++
++# PROPOSED: provisional date holds (discussion #1198, v0.2).
++PROVISIONAL_HOLD = "com.meetcarver.provisional_hold"
++# PROPOSED: AAppoint's attendance vendor extension (discussion #1199, draft of
++# 2026-11-27). The tests also read the #1165 0.3 withdrawal fields from its
++# terms; the published draft closes `commitment_terms`
++# (additionalProperties: false), so where those fields live is an open
++# question for #1165 and #1199, not a settled shape.
++ATTENDANCE = "me.aappoint.attendance"
+diff --git a/local_services/commitment/__init__.py b/local_services/commitment/__init__.py
+new file mode 100644
+index 0000000..d3ad2c8
+--- /dev/null
++++ b/local_services/commitment/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Commitment terms tests."""
+diff --git a/local_services/commitment/commitment_terms_test.py b/local_services/commitment/commitment_terms_test.py
+new file mode 100644
+index 0000000..05917f8
+--- /dev/null
++++ b/local_services/commitment/commitment_terms_test.py
+@@ -0,0 +1,222 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Commitment terms: frozen at conversion, and final no earlier than F.
++
++PROPOSED (#1198 reply, #1199): terms frozen at conversion imply an
++earliest-finality instant
++
++    F = max(starts_at + arrival_window.closes_after + contest_window,
++            withdrawal_deadline)
++
++No forfeit is final before F, and whatever backs the commitment must still be
++capturable at F. A card authorization lapses on a network clock (Mastercard
++final authorization: 7 days; Visa card-absent: 10), so a venue deposit for a
++date months away cannot rest on one.
++"""
++
++from datetime import datetime, timedelta
++import re
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase
++
++_DUR = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
++
++
++def duration(s: str) -> timedelta:
++  """Parse the ISO 8601 durations the terms use (days, hours, minutes)."""
++  d, h, m, sec = (int(x or 0) for x in _DUR.match(s).groups())
++  return timedelta(days=d, hours=h, minutes=m, seconds=sec)
++
++
++def finality(attendance: dict) -> datetime:
++  """F, computed by the platform from the frozen terms alone."""
++  t = attendance["timing"]
++  f = (
++    datetime.fromisoformat(t["starts_at"])
++    + duration(t["arrival_window"]["closes_after"])
++    + duration(t["contest_window"])
++  )
++  wd = attendance["commitment_terms"].get("withdrawal_deadline")
++  return max(f, datetime.fromisoformat(wd)) if wd else f
++
++
++def forfeits(attendance: dict) -> list[dict]:
++  """Outcome events that moved money to the payee."""
++  return [
++    e for e in attendance.get("events", []) if e["type"] == "commitment.forfeit"
++  ]
++
++
++VENUE_POLICY = {
++  "commitment": {"amount": 250000, "currency": "EUR"},
++  "forfeit": {"amount": 250000, "currency": "EUR"},
++  "on_arrived": "apply_to_bill",
++  "arriving_party": "buyer",
++  "arrival_window": {"opens_before": "PT1H", "closes_after": "PT3H"},
++  "contest_window": "P2D",
++  "declared_sources": [
++    {"type": "business_staff", "party": "business"},
++    {"type": "buyer_device", "party": "buyer"},
++  ],
++}
++
++
++@requires_capability(caps.ATTENDANCE)
++class CommitmentTermsTest(LocalServicesIntegrationTestBase):
++  """Frozen terms, the finality instant, and what backs the commitment."""
++
++  def venue_booking(self) -> tuple[dict, dict]:
++    """Book a German venue date in September 2027 through a hold."""
++    self.at("2027-01-04T10:00:00+01:00")
++    s = self.scenario(
++      kind="venue_date",
++      starts=["2027-09-18T14:00:00+02:00"],
++      tz="Europe/Berlin",
++      jurisdiction="DE",
++      sale_context="distance",
++      exemption="art16l",
++      policy=VENUE_POLICY,
++    )
++    hold = self.assert_success(
++      self.hold(s["service_id"], s["slot_ids"][0], kind="provisional"), "hold"
++    )
++    booking = self.assert_success(
++      self.book(s["service_id"], s["slot_ids"][0], hold["id"]), "booking"
++    )
++    return s, booking
++
++  @outside_catalog(
++    "Proposed (#1198 v0.2 section 3): conversion freezes the commitment "
++    "terms the buyer saw; a later policy change does not reach a confirmed "
++    "booking"
++  )
++  def test_terms_are_frozen_at_conversion(self) -> None:
++    """Raise the forfeit after booking; the booking keeps the old one."""
++    s, booking = self.venue_booking()
++    before = booking["attendance"]["commitment_terms"]["on_no_show"]
++    self.sim(
++      "policy",
++      {
++        "service_id": s["service_id"],
++        "policy": {"forfeit": {"amount": 500000, "currency": "EUR"}},
++      },
++    )
++    after = self.booking(booking["id"])["attendance"]["commitment_terms"]
++    self.assertEqual(after["on_no_show"], before)
++
++  @outside_catalog(
++    "Proposed (#1198 reply, invariant 2): when the commitment rests on a "
++    "card authorization (form: authorization_hold), capturable_until MUST "
++    "be at or after F"
++  )
++  def test_authorization_outlives_finality(self) -> None:
++    """A deposit for a date nine months out cannot rest on a 7-day auth."""
++    _, booking = self.venue_booking()
++    att = booking["attendance"]
++    terms, f = att["commitment_terms"], finality(att)
++    if terms.get("form") == "authorization_hold":
++      self.assertIn("capturable_until", terms)
++      lapses = datetime.fromisoformat(terms["capturable_until"])
++      self.assertGreaterEqual(
++        lapses,
++        f,
++        msg=f"the authorization lapses {lapses.isoformat()}, "
++        f"{(f - lapses).days} days before the forfeit could be final "
++        f"({f.isoformat()})",
++      )
++
++  @outside_catalog(
++    "Proposed (#1198 reply, invariant 1): no forfeit is final before F; a "
++    "forfeit becomes final, once, at or after F"
++  )
++  def test_forfeit_is_final_at_f_and_not_before(self) -> None:
++    """Nobody arrives; the forfeit waits for F, then settles once."""
++    _, booking = self.venue_booking()
++    f = finality(booking["attendance"])
++    self.at((f - timedelta(minutes=1)).isoformat())
++    early = self.booking(booking["id"])["attendance"]
++    self.assertEqual(early["state"], "no_show")
++    self.assertEqual(forfeits(early), [])
++    self.at((f + timedelta(minutes=1)).isoformat())
++    late = self.booking(booking["id"])["attendance"]
++    self.assertEqual(len(forfeits(late)), 1)
++    self.assertGreaterEqual(
++      datetime.fromisoformat(late["outcome_event"]["emitted_at"]), f
++    )
++
++  @outside_catalog(
++    "Proposed (#1198 reply, invariant 1, with #1165 0.3 "
++    "immediate_start_requested): when the job starts inside the withdrawal "
++    "period, F is the withdrawal deadline, so an in-time withdrawal after a "
++    "no-show still releases and no forfeit was ever emitted"
++  )
++  def test_withdrawal_after_no_show_still_releases(self) -> None:
++    """Ohio softener job, sold Thu 11 Feb, nobody home Fri 12 Feb."""
++    self.at("2027-02-11T18:00:00-05:00")
++    s = self.scenario(
++      kind="appointment",
++      starts=["2027-02-12T10:00:00-05:00"],
++      tz="America/New_York",
++      jurisdiction="US-OH",
++      sale_context="off_premises",
++      policy={
++        "declared_sources": [
++          {"type": "business_staff", "party": "business"},
++          {"type": "buyer_device", "party": "buyer"},
++        ]
++      },
++    )
++    booking = self.assert_success(
++      self.usp(
++        "POST",
++        "/bookings",
++        {
++          "service_id": s["service_id"],
++          "slot_id": s["slot_ids"][0],
++          "buyer": self.BUYER,
++          "party_size": 1,
++          "immediate_start_requested": True,
++        },
++      ),
++      "booking",
++    )
++    self.sim(
++      "attendance",
++      {
++        "booking_id": booking["id"],
++        "event": "provider_arrived",
++        "at": "2027-02-12T10:05:00-05:00",
++      },
++    )
++    # Contest window closed Sun 14 Feb 12:00; the right runs to 17 Feb 00:00.
++    self.at("2027-02-16T20:00:00-05:00")
++    mid = self.booking(booking["id"])["attendance"]
++    self.assertEqual(
++      forfeits(mid),
++      [],
++      msg="a forfeit was final before F, while the buyer could still withdraw",
++    )
++    self.usp(
++      "POST", f"/bookings/{booking['id']}/cancel", {"reason": "withdrawal"}
++    )
++    end = self.booking(booking["id"])["attendance"]
++    self.assertEqual(end["outcome"]["type"], "commitment.release")
++    self.assertEqual(forfeits(end), [])
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/concurrency/__init__.py b/local_services/concurrency/__init__.py
+new file mode 100644
+index 0000000..de12f36
+--- /dev/null
++++ b/local_services/concurrency/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Concurrent booking tests."""
+diff --git a/local_services/concurrency/double_booking_test.py b/local_services/concurrency/double_booking_test.py
+new file mode 100644
+index 0000000..48d38f9
+--- /dev/null
++++ b/local_services/concurrency/double_booking_test.py
+@@ -0,0 +1,78 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Double-booking under real concurrency (USP 4.1, 4.2, 5.3.1).
++
++Sends N Create Booking requests for one appointment slot at the same moment,
++from N threads, without holds. Exactly one may succeed. The count of
++concurrent requests is a fixture key (`concurrent_requests`).
++"""
++
++from concurrent.futures import ThreadPoolExecutor
++import threading
++import logging
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog
++import httpx
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++T0 = "2027-01-04T09:00:00+00:00"
++
++
++class DoubleBookingTest(LocalServicesIntegrationTestBase):
++  """N simultaneous bookings, one slot."""
++
++  @outside_catalog(
++    "USP 4.1 (Non-transactional): businesses MUST validate slot "
++    "availability at booking creation; with N concurrent Create Booking "
++    "requests for a single-unit slot exactly one succeeds and the rest are "
++    "slot_unavailable"
++  )
++  def test_concurrent_bookings_one_slot(self) -> None:
++    """Fire N requests behind a barrier; count the winners."""
++    n = int(self.require_trigger("concurrent_requests"))
++    self.at(T0)
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    barrier = threading.Barrier(n)
++    url = f"{self.usp_base}/bookings"
++
++    def attempt(i: int) -> dict:
++      body = {
++        "service_id": svc,
++        "slot_id": slot,
++        "party_size": 1,
++        "buyer": {"email": f"racer{i}@example.com"},
++      }
++      with httpx.Client(timeout=15.0) as client:
++        barrier.wait()
++        return client.post(url, json=body, headers=self.get_headers()).json()
++
++    with ThreadPoolExecutor(max_workers=n) as pool:
++      results = list(pool.map(attempt, range(n)))
++    winners = [r for r in results if "booking" in r and not codes(r)]
++    losers = [r for r in results if "slot_unavailable" in codes(r)]
++    logging.info(
++      "[race] %d concurrent requests: %d booked, %d slot_unavailable",
++      n,
++      len(winners),
++      len(losers),
++    )
++    self.assertEqual(len(winners), 1, msg=f"{len(winners)} of {n} booked")
++    self.assertEqual(len(losers), n - 1)
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/fixtures/README.md b/local_services/fixtures/README.md
+new file mode 100644
+index 0000000..1a5aeca
+--- /dev/null
++++ b/local_services/fixtures/README.md
+@@ -0,0 +1,36 @@
++# Local services fixtures and test hooks
++
++The local services tests run against any business that advertises
++`dev.usp-protocol.services.bookings` in its discovery profile. Tests for
++behavior outside the protocol (time passing, a buyer reconfirming a quotation,
++someone arriving at the door) use test-only hooks, guarded by the
++`Simulation-Secret` header exactly like `/testing/simulate-shipping` in the
++shopping tests. A server without the hooks still runs every test that needs
++none; the rest skip with `skip_no_trigger`.
++
++## Fixture files
++
++| File | Purpose |
++|---|---|
++| `stub_business/conformance_input.json` | Version and required capabilities for the reference stub |
++| `stub_business/test_fixtures.json` | `simulation_hooks` (bool) and `concurrent_requests` (int, default 16) |
++| `withdrawal/*.json` | One withdrawal-deadline case each: `law` (the primary source), `scenario`, `concluded_at`, `expect_withdrawal_deadline` (an instant or `null`), `why`, and the `wrong_answers` a plausible implementation gives |
++
++## Hooks (all `POST`, all require `Simulation-Secret`)
++
++| Path | Body | Effect |
++|---|---|---|
++| `/testing/clock` | `{"set": RFC 3339}` or `{"advance": ISO 8601 duration}` | Moves the business's clock. Hold expiry, offer expiry and settlement run on this clock. |
++| `/testing/scenario` | `{"kind": "appointment" \| "group" \| "venue_date" \| "dst_day", "starts": [...], "tz", "buyer_tz", "capacity", "duration_min", "jurisdiction", "sale_context", "exemption", "policy", "quote", "date"}` | Provisions a fresh service and its slots for one test; returns `service_id`, `slot_ids` and, with `quote`, `quote_id`. |
++| `/testing/quotes/{id}/reconfirm` | `{}` | The business reconfirms a quotation the buyer accepted after it expired. |
++| `/testing/policy` | `{"service_id", "policy"}` | Changes the business's current policy (to show terms already agreed do not move). |
++| `/testing/attendance` | `{"booking_id", "event": "attest_arrival" \| "business_no_show" \| "provider_arrived", ...}` | Records what happened at the door. |
++
++## Withdrawal fixtures
++
++Each case names the rule it is read from (Directive 2011/83/EU Art. 9 with
++Regulation 1182/71 Art. 3(4); 16 CFR 429.0(f) and 429.1) and the instant the
++period ends, as the exclusive bound in the buyer's zone. A case with
++`"status": "open-question"` is recorded but skipped until the council decides
++it. Public holidays are listed per jurisdiction in the reference stub; a
++business under test computes its own.
+diff --git a/local_services/fixtures/stub_business/conformance_input.json b/local_services/fixtures/stub_business/conformance_input.json
+new file mode 100644
+index 0000000..e621028
+--- /dev/null
++++ b/local_services/fixtures/stub_business/conformance_input.json
+@@ -0,0 +1,8 @@
++{
++  "ucp_version": "2026-08-25",
++  "required_capabilities": [
++    "dev.usp-protocol.services.availability",
++    "dev.usp-protocol.services.bookings"
++  ],
++  "currency": "USD"
++}
+diff --git a/local_services/fixtures/stub_business/test_fixtures.json b/local_services/fixtures/stub_business/test_fixtures.json
+new file mode 100644
+index 0000000..eea8517
+--- /dev/null
++++ b/local_services/fixtures/stub_business/test_fixtures.json
+@@ -0,0 +1,6 @@
++{
++  "test_fixtures": {
++    "simulation_hooks": true,
++    "concurrent_requests": 16
++  }
++}
+diff --git a/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json b/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json
+new file mode 100644
+index 0000000..adfbe15
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json
+@@ -0,0 +1,21 @@
++{
++  "id": "de-venue-dated-leisure-exempt",
++  "law": "Directive 2011/83/EU Art. 16(l): services related to leisure activities with a specific date or period of performance",
++  "scenario": {
++    "jurisdiction": "DE",
++    "sale_context": "distance",
++    "exemption": "art16l",
++    "tz": "Europe/Berlin",
++    "buyer_tz": "Europe/Berlin"
++  },
++  "concluded_at": "2026-12-11T15:00:00+01:00",
++  "expect_withdrawal_deadline": null,
++  "why": "A venue hire for a dated event is exempt. No right exists, so the business states null. Absent would mean 'not stated', which a platform cannot tell apart from a business that never computed it.",
++  "wrong_answers": [
++    {
++      "answer": "(key absent)",
++      "behaviour": "omits the key when no right applies",
++      "costs": "the platform cannot show 'no withdrawal right' and must guess"
++    }
++  ]
++}
+diff --git a/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json b/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json
+new file mode 100644
+index 0000000..c56c449
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json
+@@ -0,0 +1,25 @@
++{
++  "id": "eu-de-christmas-rollover",
++  "law": "Directive 2011/83/EU Art. 9(2)(a); Regulation (EEC, Euratom) 1182/71 Art. 3(1), 3(4)",
++  "scenario": {
++    "jurisdiction": "DE",
++    "sale_context": "distance",
++    "tz": "Europe/Berlin",
++    "buyer_tz": "Europe/Berlin"
++  },
++  "concluded_at": "2026-12-11T15:00:00+01:00",
++  "expect_withdrawal_deadline": "2026-12-29T00:00:00+01:00",
++  "why": "Day 14 after Fri 11 Dec is Fri 25 Dec, a public holiday; 26 Dec is a holiday and a Saturday, 27 Dec a Sunday. Art. 3(4) runs the period to the end of the next working day, Mon 28 Dec. The protocol carries the exclusive bound: local midnight at the end of that day.",
++  "wrong_answers": [
++    {
++      "answer": "2026-12-26T00:00:00+01:00",
++      "behaviour": "14 calendar days, no roll-forward",
++      "costs": "three days of the buyer's right"
++    },
++    {
++      "answer": "2026-12-29T00:00:00Z",
++      "behaviour": "midnight in UTC",
++      "costs": "accepts withdrawals for an extra hour after the right ended"
++    }
++  ]
++}
+diff --git a/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
+new file mode 100644
+index 0000000..fdb565e
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
+@@ -0,0 +1,25 @@
++{
++  "id": "us-429-repair-visit-mixed-lines",
++  "status": "open-question",
++  "law": "16 CFR 429.0(a)(5) (read 7 Dec 2026 from the eCFR, current text)",
++  "quote": "\"(5) In which the buyer has initiated the contact and specifically requested the seller to visit the buyer's home for the purpose of repairing or performing maintenance upon the buyer's personal property. If, in the course of such a visit, the seller sells the buyer the right to receive additional services or goods other than replacement parts necessarily used in performing the maintenance or in making the repairs, the sale of those additional goods or services would not fall within this exclusion\"",
++  "scenario": {
++    "jurisdiction": "US-OH",
++    "tz": "America/New_York",
++    "buyer_tz": "America/New_York",
++    "buyer_requested_repair_visit": true
++  },
++  "concluded_at": "2027-02-11T18:00:00-05:00",
++  "lines": [
++    {
++      "item": "repair labour and replacement valve",
++      "expect_withdrawal_deadline": null
++    },
++    {
++      "item": "new water softener sold during the same visit",
++      "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00"
++    }
++  ],
++  "why": "One visit, one quote, two different answers: the repair is excluded, the upsell is not. A single withdrawal_deadline per booking or per conversion cannot state this; the deadline has to be attachable per line item (or per commitment portion).",
++  "consequence_for_the_draft": "#1165 0.3 carries one withdrawal_deadline per conversion. This fixture is the case that needs it per line."
++}
+\ No newline at end of file
+diff --git a/local_services/fixtures/withdrawal/us-oh-429-across-dst.json b/local_services/fixtures/withdrawal/us-oh-429-across-dst.json
+new file mode 100644
+index 0000000..094dae1
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/us-oh-429-across-dst.json
+@@ -0,0 +1,20 @@
++{
++  "id": "us-oh-429-across-dst",
++  "law": "16 CFR 429.1(a); 429.0(f)",
++  "scenario": {
++    "jurisdiction": "US-OH",
++    "sale_context": "off_premises",
++    "tz": "America/New_York",
++    "buyer_tz": "America/New_York"
++  },
++  "concluded_at": "2027-03-11T18:00:00-05:00",
++  "expect_withdrawal_deadline": "2027-03-16T00:00:00-04:00",
++  "why": "Sold Thu 11 Mar (EST). Business days Fri 12, Sat 13, Mon 15 (Sun 14 excluded, and the day clocks spring forward). The deadline is local midnight at the end of Mon 15 Mar, which is in EDT: the offset of the deadline differs from the offset of the sale.",
++  "wrong_answers": [
++    {
++      "answer": "2027-03-16T00:00:00-05:00",
++      "behaviour": "keeps the sale's offset",
++      "costs": "names 01:00 EDT, an hour after the right ended"
++    }
++  ]
++}
+diff --git a/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json b/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json
+new file mode 100644
+index 0000000..284d143
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json
+@@ -0,0 +1,25 @@
++{
++  "id": "us-oh-429-presidents-day",
++  "law": "16 CFR 429.1(a); 429.0(f) business day; 5 U.S.C. 6103 (Washington's Birthday, third Monday of February)",
++  "scenario": {
++    "jurisdiction": "US-OH",
++    "sale_context": "off_premises",
++    "tz": "America/New_York",
++    "buyer_tz": "America/New_York"
++  },
++  "concluded_at": "2027-02-11T18:00:00-05:00",
++  "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00",
++  "why": "Sold at the buyer's home on Thu 11 Feb. Business days: Fri 12, Sat 13 (Saturdays count), Sun 14 excluded, Mon 15 excluded (federal holiday), Tue 16. The right ends at midnight at the end of Tue 16 Feb, buyer's local time.",
++  "wrong_answers": [
++    {
++      "answer": "2027-02-16T00:00:00-05:00",
++      "behaviour": "ignores the federal holiday",
++      "costs": "one day of the buyer's right"
++    },
++    {
++      "answer": "2027-02-17T00:00:00Z",
++      "behaviour": "midnight in UTC",
++      "costs": "ends the right at 19:00 EST on Tue 16 Feb, five hours early"
++    }
++  ]
++}
+diff --git a/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json b/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json
+new file mode 100644
+index 0000000..642c353
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json
+@@ -0,0 +1,20 @@
++{
++  "id": "us-on-premises-no-federal-right",
++  "law": "16 CFR 429.0(a): the rule covers sales at a place other than the seller's place of business",
++  "scenario": {
++    "jurisdiction": "US-OH",
++    "sale_context": "on_premises",
++    "tz": "America/New_York",
++    "buyer_tz": "America/New_York"
++  },
++  "concluded_at": "2027-02-11T18:00:00-05:00",
++  "expect_withdrawal_deadline": null,
++  "why": "Sold at the business's premises: no federal cooling-off right. State law may add one; this fixture covers the federal floor only.",
++  "wrong_answers": [
++    {
++      "answer": "(key absent)",
++      "behaviour": "omits the key",
++      "costs": "as above"
++    }
++  ]
++}
+diff --git a/local_services/holds/__init__.py b/local_services/holds/__init__.py
+new file mode 100644
+index 0000000..eaab586
+--- /dev/null
++++ b/local_services/holds/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Hold and provisional hold tests."""
+diff --git a/local_services/holds/hold_test.py b/local_services/holds/hold_test.py
+new file mode 100644
+index 0000000..b528a1f
+--- /dev/null
++++ b/local_services/holds/hold_test.py
+@@ -0,0 +1,148 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Holds: concurrency, expiry and conversion (USP 4.2, 4.2.1).
++
++Executes USP flow vectors 101 (hold expiry during checkout) and 102
++(concurrent holds on one slot) against a running server. The vectors are
++Wix's; this module only drives them over HTTP.
++"""
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++T0 = "2027-01-04T09:00:00+00:00"
++
++
++@requires_capability(caps.AVAILABILITY)
++class HoldTest(LocalServicesIntegrationTestBase):
++  """Hold Slot, Release Slot and hold conversion on Create Booking."""
++
++  def setUp(self) -> None:
++    """Skip unless the business advertises holds (USP 4: `holds: true`)."""
++    super().setUp()
++    if not self.capability_config(caps.AVAILABILITY).get("holds"):
++      self.skip_not_exercised("the availability capability has holds: false")
++    self.at(T0)
++
++  @outside_catalog(
++    "USP 4.2 Concurrent Holds: for an appointment slot the business MUST "
++    "NOT accept more than one active hold; a second hold MUST be rejected "
++    "with slot_unavailable (vector 102, appointment variant)"
++  )
++  def test_second_hold_on_appointment_slot_is_slot_unavailable(self) -> None:
++    """Given an active hold on an appointment slot, a second hold fails."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    self.assert_success(self.hold(svc, slot), "hold")
++    second = self.hold(svc, slot)
++    self.assert_outcome(second, "slot_unavailable")
++    self.assertNotIn("hold", second.json())
++
++  @outside_catalog(
++    "USP 4.2 Concurrent Holds and vector 102-concurrent-holds-one-slot: "
++    "capacity.remaining decrements when the hold is created, so a second "
++    "hold for the last unit is slot_unavailable, not capacity_exceeded"
++  )
++  def test_group_capacity_is_consumed_at_hold(self) -> None:
++    """Vector 102: two platforms race for the last unit of a group slot."""
++    s = self.scenario(kind="group", capacity=1)
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    first = self.assert_success(self.hold(svc, slot), "hold")
++    second = self.hold(svc, slot)
++    self.assert_outcome(second, "slot_unavailable")
++    query = self.usp("POST", "/availability/query", {"service_id": svc})
++    view = next(v for v in query.json()["slots"] if v["id"] == slot)
++    self.assertEqual(view["capacity"]["remaining"], 0)
++    self.assertEqual(view["capacity"]["held"], 1)
++    # Expiry restores the unit (vector 102, third variant).
++    self.advance("PT11M")
++    self.assertEqual(first["status"], "active")
++    self.assert_success(self.hold(svc, slot), "hold")
++
++  @outside_catalog(
++    "USP 4.2.1 failure matrix and vector 101-hold-expiry-during-checkout: "
++    "converting an expired hold whose slot is still bookable returns "
++    "hold_expired and creates no booking"
++  )
++  def test_expired_hold_does_not_convert(self) -> None:
++    """Vector 101: the hold lapses mid-checkout while the slot stays free."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    hold = self.assert_success(self.hold(svc, slot), "hold")
++    self.advance("PT11M")
++    late = self.book(svc, slot, hold["id"])
++    self.assert_outcome(late, "hold_expired")
++    self.assertNotIn("booking", late.json())
++    # Still bookable: a fresh booking without the hold succeeds.
++    self.assert_success(self.book(svc, slot), "booking")
++    # Now the slot is gone, so the same lapsed hold reads slot_unavailable.
++    self.assert_outcome(self.book(svc, slot, hold["id"]), "slot_unavailable")
++
++  @outside_catalog(
++    "USP 4.2.1: a released hold converts to hold_expired while the slot is "
++    "bookable, and an unknown hold_id MUST be validation_error, not "
++    "hold_expired"
++  )
++  def test_released_and_unknown_holds(self) -> None:
++    """A released hold and a made-up hold id fail with different codes."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    hold = self.assert_success(self.hold(svc, slot), "hold")
++    released = self.usp("DELETE", f"/availability/holds/{hold['id']}")
++    self.assertEqual(released.json()["hold"]["status"], "released")
++    self.assert_outcome(self.book(svc, slot, hold["id"]), "hold_expired")
++    self.assert_outcome(
++      self.book(svc, slot, "hold_does_not_exist"), "validation_error"
++    )
++
++  @outside_catalog(
++    "USP 4.2.1 and 5.3.1: a converted hold replayed with the same request "
++    "returns the existing booking; a second POST /bookings with the same "
++    "hold_id MUST NOT create a duplicate"
++  )
++  def test_converted_hold_replay_returns_the_same_booking(self) -> None:
++    """The hold id is a natural idempotency key."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    hold = self.assert_success(self.hold(svc, slot), "hold")
++    first = self.assert_success(self.book(svc, slot, hold["id"]), "booking")
++    again = self.assert_success(self.book(svc, slot, hold["id"]), "booking")
++    self.assertEqual(
++      again["id"],
++      first["id"],
++      msg="replaying the hold_id created a second booking",
++    )
++
++  @outside_catalog(
++    "USP 4.2.1: party_size above the hold's spots is capacity_exceeded and "
++    "leaves the hold active, so a retry that fits still converts"
++  )
++  def test_capacity_exceeded_keeps_the_hold_active(self) -> None:
++    """A too-large party is refused without losing the reservation."""
++    s = self.scenario(kind="group", capacity=5)
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    hold = self.assert_success(self.hold(svc, slot, spots=2), "hold")
++    self.assert_outcome(
++      self.book(svc, slot, hold["id"], party_size=3), "capacity_exceeded"
++    )
++    ok = self.book(svc, slot, hold["id"], party_size=2)
++    self.assertEqual(codes(ok.json()), [])
++    self.assertEqual(ok.json()["booking"]["party_size"], 2)
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/holds/provisional_hold_test.py b/local_services/holds/provisional_hold_test.py
+new file mode 100644
+index 0000000..e4c7a08
+--- /dev/null
++++ b/local_services/holds/provisional_hold_test.py
+@@ -0,0 +1,209 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Provisional date holds and the waitlist (PROPOSED, discussion #1198 v0.2).
++
++A venue date is held for days while a couple visits, signs and pays. Anyone
++after the holder joins the USP waitlist (USP 11.1). The rule under test: the
++date may be offered to the waitlist only once the provisional hold can no
++longer convert (expired or released). Offering it on a competing request,
++which is what a "ranked second hold" amounts to, double-books.
++
++`test_every_interleaving_books_the_date_at_most_once` does not trust a single
++scenario. It explores every schedule of the buyer-side events (convert,
++release, let expire, join, accept, let the offer lapse) breadth first, replays
++each one on a fresh date, and checks two invariants after every step.
++"""
++
++from collections import deque
++import logging
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++T0 = "2027-01-04T09:00:00+01:00"
++VENUE_DATE = "2027-09-18T14:00:00+02:00"
++MAX_DEPTH = 6
++
++
++@requires_capability(caps.PROVISIONAL_HOLD)
++@requires_capability(caps.WAITLIST)
++class ProvisionalHoldTest(LocalServicesIntegrationTestBase):
++  """Provisional holds, competing requests and waitlist offers."""
++
++  def setUp(self) -> None:
++    """Start every test at the same instant."""
++    super().setUp()
++    self.at(T0)
++
++  def venue_date(self) -> tuple[str, str]:
++    """Provision one venue date; return (service_id, slot_id)."""
++    s = self.scenario(
++      kind="venue_date",
++      starts=[VENUE_DATE],
++      tz="Europe/Berlin",
++      provisional_ttl="P7D",
++    )
++    return s["service_id"], s["slot_ids"][0]
++
++  @outside_catalog(
++    "Proposed in discussion #1198 v0.2: a provisional hold is a distinct "
++    "kind that lasts days, carries the commitment terms the buyer will "
++    "convert under, and still excludes a second hold (USP 4.2)"
++  )
++  def test_provisional_hold_lasts_days_and_excludes_a_second_hold(self):
++    """The date is held for days, not minutes, and only once."""
++    svc, slot = self.venue_date()
++    hold = self.assert_success(self.hold(svc, slot, kind="provisional"), "hold")
++    self.assertEqual(hold.get("kind"), "provisional")
++    self.advance("P2D")
++    competitor = self.hold(svc, slot, kind="provisional")
++    self.assert_outcome(competitor, "slot_unavailable")
++    # Two days in, the first hold is still the one that converts.
++    booked = self.assert_success(self.book(svc, slot, hold["id"]), "booking")
++    self.assertEqual(booked["hold_id"], hold["id"])
++
++  @outside_catalog(
++    "Proposed in discussion #1198 v0.2: a competing request joins the USP "
++    "11.1 waitlist and is offered the date only after the provisional hold "
++    "is released or expires"
++  )
++  def test_competitor_is_offered_only_after_release(self) -> None:
++    """Joining does not create a second claim; release opens position 1."""
++    svc, slot = self.venue_date()
++    hold = self.assert_success(self.hold(svc, slot, kind="provisional"), "hold")
++    entry = self.assert_success(
++      self.usp(
++        "POST",
++        "/waitlist",
++        {"service_id": svc, "slot_id": slot, "buyer": self.BUYER},
++      ),
++      "entry",
++    )
++    self.assertEqual(
++      entry["status"],
++      "waiting",
++      msg="the date was offered to a competitor while the "
++      "provisional hold could still convert",
++    )
++    self.assertEqual(entry["position"], 1)
++    self.usp("DELETE", f"/availability/holds/{hold['id']}")
++    after = self.usp("GET", f"/waitlist/{entry['id']}").json()["entry"]
++    self.assertEqual(after["status"], "offered")
++    accepted = self.usp("POST", f"/waitlist/{entry['id']}/accept")
++    self.assertEqual(codes(accepted.json()), [])
++    self.assertEqual(accepted.json()["booking"]["slot_id"], slot)
++
++  # ------------------------------------------------- exhaustive schedules
++
++  def _replay(self, schedule: tuple[str, ...]) -> dict:
++    """Replay one schedule on a fresh date; return what the server showed.
++
++    Raises AssertionError, with the schedule, when an invariant breaks.
++    """
++    self.at(T0)
++    svc, slot = self.venue_date()
++    hold = self.assert_success(self.hold(svc, slot, kind="provisional"), "hold")
++    seen = {"hold": "active", "entry": "none", "bookings": 0, "entry_id": None}
++
++    def refresh_entry():
++      if seen["entry_id"]:
++        got = self.usp("GET", f"/waitlist/{seen['entry_id']}").json()
++        seen["entry"] = got["entry"]["status"]
++
++    for step, event in enumerate(schedule, 1):
++      if event == "holder_converts":
++        r = self.book(svc, slot, hold["id"])
++        if "booking" in r.json() and not codes(r.json()):
++          seen["bookings"] += 1
++          seen["hold"] = "converted"
++      elif event == "holder_releases":
++        self.usp("DELETE", f"/availability/holds/{hold['id']}")
++        seen["hold"] = "released"
++      elif event == "hold_expires":
++        self.advance("P7DT1H")
++        seen["hold"] = "expired"
++      elif event == "competitor_joins_waitlist":
++        r = self.usp(
++          "POST",
++          "/waitlist",
++          {
++            "service_id": svc,
++            "slot_id": slot,
++            "buyer": {"email": "competitor@example.com"},
++          },
++        )
++        seen["entry_id"] = r.json()["entry"]["id"]
++      elif event == "competitor_accepts":
++        r = self.usp("POST", f"/waitlist/{seen['entry_id']}/accept")
++        if "booking" in r.json() and not codes(r.json()):
++          seen["bookings"] += 1
++      elif event == "offer_expires":
++        self.advance("P1DT1H")
++      refresh_entry()
++      trace = " -> ".join(schedule[:step])
++      self.assertLessEqual(
++        seen["bookings"], 1, msg=f"the date was booked twice after: {trace}"
++      )
++      if seen["entry"] == "offered":
++        self.assertNotEqual(
++          seen["hold"],
++          "active",
++          msg="the date was offered to the waitlist while the provisional "
++          f"hold could still convert, after: {trace}",
++        )
++    return seen
++
++  @staticmethod
++  def _enabled(seen: dict) -> list[str]:
++    """Buyer-side events that are possible in the observed state."""
++    out = []
++    if seen["hold"] == "active":
++      out += ["holder_converts", "holder_releases", "hold_expires"]
++    if seen["entry"] == "none":
++      out.append("competitor_joins_waitlist")
++    if seen["entry"] == "offered":
++      out += ["competitor_accepts", "offer_expires"]
++    return out
++
++  @outside_catalog(
++    "Proposed in discussion #1198 v0.2: with a provisional hold and a USP "
++    "11.1 waitlist on one date, no schedule of convert, release, expiry, "
++    "join, accept and offer expiry books the date twice, and no offer is "
++    "made while the hold can still convert"
++  )
++  def test_every_interleaving_books_the_date_at_most_once(self) -> None:
++    """Breadth-first over every buyer-side schedule, replayed live."""
++    queue, explored, complete = deque([()]), 0, 0
++    while queue:
++      schedule = queue.popleft()
++      seen = self._replay(schedule)
++      explored += 1
++      nxt = self._enabled(seen) if len(schedule) < MAX_DEPTH else []
++      if not nxt:
++        complete += 1
++      queue.extend(schedule + (e,) for e in nxt)
++    # Recorded for the report; the count is part of the evidence.
++    logging.info(
++      "[interleavings] schedules replayed: %d, complete schedules: %d",
++      explored,
++      complete,
++    )
++    self.assertGreater(complete, 1)
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/idempotency/__init__.py b/local_services/idempotency/__init__.py
+new file mode 100644
+index 0000000..25f34fe
+--- /dev/null
++++ b/local_services/idempotency/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Booking idempotency tests."""
+diff --git a/local_services/idempotency/idempotency_test.py b/local_services/idempotency/idempotency_test.py
+new file mode 100644
+index 0000000..71272ca
+--- /dev/null
++++ b/local_services/idempotency/idempotency_test.py
+@@ -0,0 +1,117 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Idempotency of state-changing booking requests (USP 9.1.1, 5.3.1)."""
++
++import uuid
++from absl.testing import absltest
++from framework.decorators import outside_catalog
++from local_services.base import LocalServicesIntegrationTestBase
++
++T0 = "2027-01-04T09:00:00+00:00"
++
++
++class BookingIdempotencyTest(LocalServicesIntegrationTestBase):
++  """Retries after a lost response must not double-book."""
++
++  def setUp(self) -> None:
++    """Start every test at the same instant."""
++    super().setUp()
++    self.at(T0)
++
++  @outside_catalog(
++    "USP 9.1.1 and 5.3.1 (without a hold): a second POST /bookings with the "
++    "same Idempotency-Key and parameters MUST return the same booking; the "
++    "same key with different parameters MUST return 409 Conflict"
++  )
++  def test_create_booking_retry_returns_the_same_booking(self) -> None:
++    """A lost response, retried, is the same booking, not slot_unavailable."""
++    s = self.scenario(
++      kind="appointment",
++      starts=["2027-02-01T10:00:00+00:00", "2027-02-01T12:00:00+00:00"],
++    )
++    svc, slot, other = s["service_id"], s["slot_ids"][0], s["slot_ids"][1]
++    key = str(uuid.uuid4())
++    first = self.book(svc, slot, **{"idempotency-key": key})
++    booking = self.assert_success(first, "booking")
++    retry = self.book(svc, slot, **{"idempotency-key": key})
++    self.assertEqual(retry.status_code, first.status_code)
++    self.assertEqual(retry.json()["booking"]["id"], booking["id"])
++    conflict = self.book(svc, other, **{"idempotency-key": key})
++    self.assert_response_status(conflict, 409)
++
++  @outside_catalog(
++    "USP 9.1.1: hold creation is state-modifying, so a retried Hold Slot "
++    "with the same Idempotency-Key returns the stored hold instead of "
++    "colliding with itself as slot_unavailable"
++  )
++  def test_hold_retry_returns_the_same_hold(self) -> None:
++    """Without idempotency, a retried hold locks the buyer out of the slot."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    key = str(uuid.uuid4())
++    first = self.assert_success(
++      self.usp(
++        "POST",
++        "/availability/holds",
++        {"slot_id": slot, "service_id": svc, "spots": 1},
++        **{"idempotency-key": key},
++      ),
++      "hold",
++    )
++    retry = self.usp(
++      "POST",
++      "/availability/holds",
++      {"slot_id": slot, "service_id": svc, "spots": 1},
++      **{"idempotency-key": key},
++    )
++    self.assertEqual(
++      retry.json().get("hold", {}).get("id"),
++      first["id"],
++      msg=f"retry answered {retry.text}",
++    )
++
++  @outside_catalog(
++    "Proposed (USP 9.1.1 and UCP leave key scope to the resource; "
++    "draft-ietf-httpapi-idempotency-key-header-09 section 5 recommends a "
++    "composite key; UCP's reference Business scopes by platform profile and "
++    "operation): the same Idempotency-Key from another platform never "
++    "replays the first platform's booking"
++  )
++  def test_key_from_another_platform_is_a_new_request(self) -> None:
++    """Platform B reusing platform A's key must not receive A's booking."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    key = str(uuid.uuid4())
++    mine = self.assert_success(
++      self.book(svc, slot, **{"idempotency-key": key}), "booking"
++    )
++    other = self.book(
++      svc,
++      slot,
++      **{
++        "idempotency-key": key,
++        "UCP-Agent": 'profile="https://other-platform.example/profile.json"',
++      },
++    )
++    self.assertNotEqual(
++      other.json().get("booking", {}).get("id"),
++      mine["id"],
++      msg="another platform's request with the same key was answered with "
++      f"the first platform's booking: {other.text[:300]}",
++    )
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/payment/__init__.py b/local_services/payment/__init__.py
+new file mode 100644
+index 0000000..22cf0e2
+--- /dev/null
++++ b/local_services/payment/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Payment failure tests."""
+diff --git a/local_services/payment/payment_failure_test.py b/local_services/payment/payment_failure_test.py
+new file mode 100644
+index 0000000..26d822e
+--- /dev/null
++++ b/local_services/payment/payment_failure_test.py
+@@ -0,0 +1,121 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""A declined payment leaves no confirmed booking (charter #922, Phase 1).
++
++The charter's Phase 1 acceptance names three vector sets: hold expiry during
++checkout, double-booking under concurrency, and payment failure leaving no
++confirmed booking. This module is the third, on a UCP checkout carrying the
++USP booking object (USP 7.4). USP flow vector 104 covers the converse (the
++charge succeeds and the booking write fails); it needs a fault hook in the
++business and is left to a later revision.
++
++Test credentials: an instrument whose token contains `decline` is declined by
++the business's test payment handler, as the shopping tests' simulated
++handlers do for their failure paths.
++"""
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++T0 = "2027-01-04T09:00:00+00:00"
++STARTS = "2027-02-01T10:00:00+00:00"
++
++
++def payment(token: str) -> dict:
++  """Return a Complete Checkout payment with one test instrument."""
++  return {
++    "payment": {
++      "instruments": [
++        {
++          "id": "pi_1",
++          "handler_id": "test_handler",
++          "type": "card",
++          "selected": True,
++          "credential": {"type": "token", "token": token},
++        }
++      ]
++    }
++  }
++
++
++@requires_capability(caps.PAID_BOOKINGS)
++@requires_capability(caps.CHECKOUT)
++class PaymentFailureTest(LocalServicesIntegrationTestBase):
++  """Payment failure leaves no confirmed booking and keeps the slot."""
++
++  def open_checkout(self) -> tuple[dict, dict]:
++    """Create a checkout for a fresh one-slot appointment."""
++    self.at(T0)
++    s = self.scenario(kind="appointment", starts=[STARTS])
++    created = self.ucp(
++      "POST",
++      "/checkout-sessions",
++      {
++        "currency": "EUR",
++        "buyer": self.BUYER,
++        "line_items": [{"item": {"id": s["service_id"]}, "quantity": 1}],
++        "booking": {
++          "service_id": s["service_id"],
++          "slot": {"id": s["slot_ids"][0]},
++        },
++      },
++    )
++    return s, created.json()
++
++  @outside_catalog(
++    "Charter #922 Phase 1 and UCP checkout Standard Errors: a declined "
++    "payment returns payment_failed, completes nothing, and leaves no "
++    "confirmed booking; the slot stays bookable"
++  )
++  def test_declined_payment_leaves_no_booking(self) -> None:
++    """Decline the card; nothing is booked and the slot is still free."""
++    s, c = self.open_checkout()
++    done = self.ucp(
++      "POST", f"/checkout-sessions/{c['id']}/complete", payment("tok_decline")
++    ).json()
++    self.assertIn("payment_failed", codes(done))
++    self.assertNotEqual(done["status"], "completed")
++    self.assertNotIn(
++      "id",
++      done.get("booking", {}),
++      msg=f"a booking exists after a declined payment: {done.get('booking')}",
++    )
++    other = self.book(s["service_id"], s["slot_ids"][0])
++    self.assert_success(other, "booking")
++
++  @outside_catalog(
++    "UCP checkout Standard Errors (payment_failed is recoverable) and "
++    "Complete Checkout retries: after a decline, completing again with "
++    "another instrument and a fresh idempotency key books exactly once"
++  )
++  def test_retry_with_another_card_books_once(self) -> None:
++    """Decline, then pay with a good card: one booking, one order."""
++    _, c = self.open_checkout()
++    self.ucp(
++      "POST", f"/checkout-sessions/{c['id']}/complete", payment("tok_decline")
++    )
++    done = self.ucp(
++      "POST", f"/checkout-sessions/{c['id']}/complete", payment("tok_ok")
++    ).json()
++    self.assertEqual(done["status"], "completed", msg=str(done)[:300])
++    self.assertEqual(done["booking"]["status"], "confirmed")
++    again = self.ucp("GET", f"/checkout-sessions/{c['id']}").json()
++    self.assertEqual(again["booking"]["id"], done["booking"]["id"])
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/quote/__init__.py b/local_services/quote/__init__.py
+new file mode 100644
+index 0000000..9057501
+--- /dev/null
++++ b/local_services/quote/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Quote to job tests."""
+diff --git a/local_services/quote/quote_conversion_test.py b/local_services/quote/quote_conversion_test.py
+new file mode 100644
+index 0000000..8410d60
+--- /dev/null
++++ b/local_services/quote/quote_conversion_test.py
+@@ -0,0 +1,191 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Visit -> quote -> job on a UCP checkout (PR #930 draft, #1165 0.3).
++
++The quotation is the business's, issued after a site visit. The buyer accepts
++it by id on a checkout that carries the USP booking object (USP 7.4);
++completing the checkout creates the job booking. PR #930 and #1165 0.3 differ
++on a late acceptance: #930 reports the quotation `expired` with a
++`quote_changed` warning, #1165 0.3 reports `accepted_pending_reconfirmation`.
++These tests accept either and pin only what both agree on: a late click is not
++an acceptance, and no contract (so no withdrawal clock) exists until the
++business reconfirms.
++"""
++
++from datetime import datetime
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++LISTED = 10000
++
++
++@requires_capability(caps.QUOTE)
++@requires_capability(caps.PAID_BOOKINGS)
++@requires_capability(caps.ATTENDANCE)
++class QuoteToJobTest(LocalServicesIntegrationTestBase):
++  """Accepting a site-visit quotation and converting it into a job."""
++
++  def trade_job(
++    self, *, now: str, valid_until: str, starts: str, **law
++  ) -> dict:
++    """Provision a job with a quotation issued to the test buyer."""
++    self.at(now)
++    spec = {
++      "jurisdiction": "AT",
++      "sale_context": "off_premises",
++      "tz": "Europe/Vienna",
++      "buyer_tz": "Europe/Vienna",
++    }
++    spec.update(law)
++    return self.scenario(
++      kind="appointment",
++      starts=[starts],
++      price=LISTED,
++      policy={},
++      quote={
++        "subtotal": 42000,
++        "expires_at": valid_until,
++        "buyer_email": self.BUYER["email"],
++      },
++      **spec,
++    )
++
++  def checkout(self, s: dict, immediate: bool = False):
++    """Create Checkout accepting the quotation for the job."""
++    return self.ucp(
++      "POST",
++      "/checkout-sessions",
++      {
++        "currency": "EUR",
++        "buyer": self.BUYER,
++        "line_items": [{"item": {"id": s["service_id"]}, "quantity": 1}],
++        "quote": {"accepted_id": s["quote_id"]},
++        "booking": {
++          "service_id": s["service_id"],
++          "slot": {"id": s["slot_ids"][0]},
++          "immediate_start_requested": immediate,
++        },
++      },
++    )
++
++  @outside_catalog(
++    "PR #930 (Working Draft), Reflecting an accepted quotation: when status "
++    "is accepted, totals carry exactly one entry of type quote whose amount "
++    "is the quotation subtotal minus the line item subtotals"
++  )
++  def test_in_time_acceptance_adds_one_quote_total(self) -> None:
++    """Accept in time; totals state the agreed price exactly once."""
++    s = self.trade_job(
++      now="2027-01-04T10:00:00+01:00",
++      valid_until="2027-01-08T00:00:00+01:00",
++      starts="2027-02-15T08:00:00+01:00",
++    )
++    c = self.checkout(s).json()
++    self.assertEqual(c["quote"]["status"], "accepted")
++    quote_lines = [t for t in c["totals"] if t["type"] == "quote"]
++    self.assertEqual(len(quote_lines), 1)
++    self.assertEqual(quote_lines[0]["amount"], 42000 - LISTED)
++    total = next(t for t in c["totals"] if t["type"] == "total")
++    self.assertEqual(total["amount"], 42000)
++
++  @outside_catalog(
++    "PR #930 Scope and expiry plus #1165 0.3: a quotation accepted after "
++    "expires_at does not resolve: no quote total, a quote_changed warning, "
++    "and completing the checkout creates no job"
++  )
++  def test_late_click_is_not_an_acceptance(self) -> None:
++    """Accept two days after expiry; nothing binding happens."""
++    s = self.trade_job(
++      now="2027-01-04T10:00:00+01:00",
++      valid_until="2027-01-04T00:00:00+01:00",
++      starts="2027-02-15T08:00:00+01:00",
++    )
++    c = self.checkout(s).json()
++    self.assertIn(
++      c["quote"]["status"], ("expired", "accepted_pending_reconfirmation")
++    )
++    self.assertIn("quote_changed", codes(c, "warning"))
++    self.assertFalse([t for t in c["totals"] if t["type"] == "quote"])
++    done = self.ucp("POST", f"/checkout-sessions/{c['id']}/complete", {})
++    self.assertNotIn("order", done.json())
++    self.assertNotEqual(done.json()["status"], "completed")
++
++  @outside_catalog(
++    "#1165 0.3 accepted_pending_reconfirmation, with the timing point "
++    "proposed in #1165: after a late acceptance the contract is concluded "
++    "when the business reconfirms, so the withdrawal clock starts there "
++    "(Vienna worked case: valid_until 4 Jan, click 6 Jan, reconfirmed 11 Jan)"
++  )
++  def test_withdrawal_clock_starts_at_reconfirmation(self) -> None:
++    """Counting from the click would end the right five days early."""
++    s = self.trade_job(
++      now="2027-01-06T19:12:00+01:00",
++      valid_until="2027-01-04T00:00:00+01:00",
++      starts="2027-02-15T08:00:00+01:00",
++    )
++    c = self.checkout(s).json()
++    self.assertNotEqual(c["status"], "ready_for_complete")
++    self.at("2027-01-11T08:30:00+01:00")
++    self.sim(f"quotes/{s['quote_id']}/reconfirm")
++    c = self.ucp("GET", f"/checkout-sessions/{c['id']}").json()
++    self.assertEqual(c["status"], "ready_for_complete", msg=str(c))
++    done = self.ucp("POST", f"/checkout-sessions/{c['id']}/complete", {})
++    terms = done.json()["booking"]["attendance"]["commitment_terms"]
++    self.assertEqual(
++      datetime.fromisoformat(terms["concluded_at"]),
++      datetime.fromisoformat("2027-01-11T08:30:00+01:00"),
++    )
++    self.assertEqual(
++      datetime.fromisoformat(terms["withdrawal_deadline"]),
++      datetime.fromisoformat("2027-01-26T00:00:00+01:00"),
++      msg="14 days from 11 Jan end with Mon 25 Jan; from the 6 Jan click "
++      "they would end with Wed 20 Jan",
++    )
++
++  @outside_catalog(
++    "#1165 0.3 immediate_start_requested: a job whose start is before the "
++    "withdrawal deadline needs the buyer's express request "
++    "(Directive 2011/83/EU Art. 7(3), 8(8))"
++  )
++  def test_job_before_the_deadline_needs_an_express_request(self) -> None:
++    """Without the request the checkout asks the buyer; with it, it books."""
++    s = self.trade_job(
++      now="2027-01-04T10:00:00+01:00",
++      valid_until="2027-01-08T00:00:00+01:00",
++      starts="2027-01-07T08:00:00+01:00",
++    )
++    c = self.checkout(s).json()
++    self.assertEqual(
++      c["status"],
++      "incomplete",
++      msg="the job starts before the withdrawal deadline but "
++      "the checkout is ready without an express request",
++    )
++    self.assertTrue(codes(c), msg="no message tells the buyer why")
++    c = self.ucp(
++      "PUT",
++      f"/checkout-sessions/{c['id']}",
++      {"booking": {"immediate_start_requested": True}},
++    ).json()
++    self.assertEqual(c["status"], "ready_for_complete")
++    done = self.ucp("POST", f"/checkout-sessions/{c['id']}/complete", {})
++    terms = done.json()["booking"]["attendance"]["commitment_terms"]
++    self.assertTrue(terms["immediate_start_requested"])
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/time/__init__.py b/local_services/time/__init__.py
+new file mode 100644
+index 0000000..e22471f
+--- /dev/null
++++ b/local_services/time/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Time zone and daylight saving tests."""
+diff --git a/local_services/time/dst_test.py b/local_services/time/dst_test.py
+new file mode 100644
+index 0000000..8ab4348
+--- /dev/null
++++ b/local_services/time/dst_test.py
+@@ -0,0 +1,139 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Time zones and daylight-saving transitions (USP 4.1, vector 103).
++
++Executes USP flow vector 103-dst-spanning-slot over HTTP, plus the EU
++spring-forward night of 28 March 2027, on a 30-minute grid of starts across
++the local night.
++"""
++
++from datetime import datetime
++import re
++from zoneinfo import ZoneInfo
++from absl.testing import absltest, parameterized
++from framework.decorators import outside_catalog
++from local_services.base import LocalServicesIntegrationTestBase
++
++OFFSET = re.compile(r"(Z|[+-]\d{2}:\d{2})$")
++
++# (case, zone, local date, service minutes, a slot vector 103 pins exactly)
++NIGHTS = (
++  (
++    "us_fall_back_103",
++    "America/New_York",
++    "2026-11-01",
++    90,
++    ("2026-11-01T01:00:00-04:00", "2026-11-01T01:30:00-05:00"),
++  ),
++  (
++    "us_spring_forward_103",
++    "America/New_York",
++    "2026-03-08",
++    60,
++    ("2026-03-08T01:30:00-05:00", "2026-03-08T03:30:00-04:00"),
++  ),
++  (
++    "eu_spring_forward",
++    "Europe/Berlin",
++    "2027-03-28",
++    90,
++    ("2027-03-28T01:30:00+01:00", "2027-03-28T04:00:00+02:00"),
++  ),
++)
++
++
++class DaylightSavingTest(
++  LocalServicesIntegrationTestBase, parameterized.TestCase
++):
++  """Slots across a DST change are instants, never wall-clock labels."""
++
++  def slots(self, zone: str, day: str, minutes: int):
++    """Provision the night; return (service_id, slots)."""
++    self.at("2026-01-04T09:00:00+00:00")
++    s = self.scenario(kind="dst_day", tz=zone, date=day, duration_min=minutes)
++    r = self.usp("POST", "/availability/query", {"service_id": s["service_id"]})
++    self.assert_response_status(r, 200)
++    return s["service_id"], r.json()["slots"]
++
++  @parameterized.named_parameters(*NIGHTS)
++  @outside_catalog(
++    "USP 4.1 Time arithmetic and vector 103: every slot timestamp carries "
++    "an offset, duration is end minus start as instants, and no slot starts "
++    "at a local time the zone skips"
++  )
++  def test_slots_are_instants(self, zone, day, minutes, pinned) -> None:
++    """Offsets present, durations exact, no non-existent local starts."""
++    _, slots = self.slots(zone, day, minutes)
++    self.assertTrue(slots, msg="no slots returned for the night")
++    tz = ZoneInfo(zone)
++    for v in slots:
++      for key in ("start", "end"):
++        self.assertRegex(v[key], OFFSET, msg=f"{key} lacks an offset: {v}")
++        label = datetime.fromisoformat(v[key])
++        local = label.astimezone(tz)
++        self.assertEqual(
++          (local.replace(tzinfo=None), local.utcoffset()),
++          (label.replace(tzinfo=None), label.utcoffset()),
++          msg=f"{v[key]} is not a real local time in {zone}",
++        )
++      length = datetime.fromisoformat(v["end"]) - datetime.fromisoformat(
++        v["start"]
++      )
++      self.assertEqual(
++        length.total_seconds(),
++        minutes * 60,
++        msg=f"slot {v['start']}..{v['end']} is {length}",
++      )
++    starts = {(v["start"], v["end"]) for v in slots}
++    self.assertIn(pinned, starts, msg="the slot the vector pins is missing")
++
++  @parameterized.named_parameters(*NIGHTS)
++  @outside_catalog(
++    "USP vector 103 then.overlap_rule: two slots overlap if and only if "
++    "their instant ranges intersect; booking one slot takes exactly the "
++    "slots that overlap it"
++  )
++  def test_overlap_is_decided_on_instants(self, zone, day, minutes, pinned):
++    """Book the pinned slot; exactly the overlapping slots go away."""
++    svc, slots = self.slots(zone, day, minutes)
++    matches = [v for v in slots if (v["start"], v["end"]) == pinned]
++    self.assertTrue(
++      matches,
++      msg=f"no slot {pinned[0]}..{pinned[1]} (vector "
++      "103) among: " + ", ".join(v["start"] for v in slots),
++    )
++    target = matches[0]
++    self.assert_success(self.book(svc, target["id"]), "booking")
++    after = {
++      v["id"]: v
++      for v in self.usp(
++        "POST", "/availability/query", {"service_id": svc}
++      ).json()["slots"]
++    }
++    t0, t1 = (datetime.fromisoformat(target[k]) for k in ("start", "end"))
++    for v in slots:
++      s0, s1 = (datetime.fromisoformat(v[k]) for k in ("start", "end"))
++      taken = after[v["id"]]["state"] != "available"
++      self.assertEqual(
++        taken,
++        s0 < t1 and t0 < s1,
++        msg=f"slot {v['start']}..{v['end']} is "
++        f"{'taken' if taken else 'free'} after booking "
++        f"{target['start']}..{target['end']}",
++      )
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/waitlist/__init__.py b/local_services/waitlist/__init__.py
+new file mode 100644
+index 0000000..5a1753a
+--- /dev/null
++++ b/local_services/waitlist/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Waitlist tests."""
+diff --git a/local_services/waitlist/waitlist_test.py b/local_services/waitlist/waitlist_test.py
+new file mode 100644
+index 0000000..88bd957
+--- /dev/null
++++ b/local_services/waitlist/waitlist_test.py
+@@ -0,0 +1,92 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Waitlist offers on a cancelled appointment (USP 11.1)."""
++
++from absl.testing import absltest
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import LocalServicesIntegrationTestBase, codes
++
++T0 = "2027-01-04T09:00:00+00:00"
++
++
++@requires_capability(caps.WAITLIST)
++class WaitlistTest(LocalServicesIntegrationTestBase):
++  """Join, offer on cancellation, accept, and offer expiry."""
++
++  def setUp(self) -> None:
++    """Start every test at the same instant."""
++    super().setUp()
++    self.at(T0)
++
++  def full_slot(self) -> tuple[str, str, str]:
++    """Book an appointment slot; return (service_id, slot_id, booking_id)."""
++    s = self.scenario(kind="appointment")
++    svc, slot = s["service_id"], s["slot_ids"][0]
++    booking = self.assert_success(self.book(svc, slot), "booking")
++    return svc, slot, booking["id"]
++
++  def join(self, svc: str, slot: str, email: str) -> dict:
++    """Join Waitlist; return the entry."""
++    return self.assert_success(
++      self.usp(
++        "POST",
++        "/waitlist",
++        {"service_id": svc, "slot_id": slot, "buyer": {"email": email}},
++      ),
++      "entry",
++    )
++
++  @outside_catalog(
++    "USP 11.1.3: accepting an offer MUST atomically create a booking for "
++    "the offered slot, and the response carries both the accepted entry and "
++    "the booking; positions are 1-based"
++  )
++  def test_accept_creates_the_booking_atomically(self) -> None:
++    """A cancellation opens the slot to position 1, who books it."""
++    svc, slot, booking_id = self.full_slot()
++    first = self.join(svc, slot, "first@example.com")
++    second = self.join(svc, slot, "second@example.com")
++    self.assertEqual((first["position"], second["position"]), (1, 2))
++    self.usp("POST", f"/bookings/{booking_id}/cancel", {})
++    offered = self.usp("GET", f"/waitlist/{first['id']}").json()["entry"]
++    self.assertEqual(offered["status"], "offered")
++    self.assertIn("offer_expires_at", offered)
++    accepted = self.usp("POST", f"/waitlist/{first['id']}/accept").json()
++    self.assertEqual(codes(accepted), [])
++    self.assertEqual(accepted["entry"]["status"], "accepted")
++    self.assertEqual(accepted["booking"]["slot_id"], slot)
++    self.assertEqual(accepted["booking"]["status"], "confirmed")
++
++  @outside_catalog(
++    "USP 11.1.2 and 11.1.6: an offer that lapses cannot be accepted "
++    "(offer_expired) and the slot moves on to the next entry"
++  )
++  def test_lapsed_offer_moves_to_the_next_entry(self) -> None:
++    """Position 1 lets the offer lapse; position 2 is offered."""
++    svc, slot, booking_id = self.full_slot()
++    first = self.join(svc, slot, "first@example.com")
++    second = self.join(svc, slot, "second@example.com")
++    self.usp("POST", f"/bookings/{booking_id}/cancel", {})
++    self.advance("P1DT1H")
++    late = self.usp("POST", f"/waitlist/{first['id']}/accept")
++    self.assert_outcome(late, "offer_expired")
++    nxt = self.usp("GET", f"/waitlist/{second['id']}").json()["entry"]
++    self.assertEqual(nxt["status"], "offered")
++    self.assertEqual(nxt["position"], 1)
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/local_services/withdrawal/__init__.py b/local_services/withdrawal/__init__.py
+new file mode 100644
+index 0000000..bf512fd
+--- /dev/null
++++ b/local_services/withdrawal/__init__.py
+@@ -0,0 +1,15 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Withdrawal deadline tests."""
+diff --git a/local_services/withdrawal/withdrawal_deadline_test.py b/local_services/withdrawal/withdrawal_deadline_test.py
+new file mode 100644
+index 0000000..d7ef87d
+--- /dev/null
++++ b/local_services/withdrawal/withdrawal_deadline_test.py
+@@ -0,0 +1,112 @@
++#   Copyright 2026 UCP Authors
++#
++#   Licensed under the Apache License, Version 2.0 (the "License");
++#   you may not use this file except in compliance with the License.
++#   You may obtain a copy of the License at
++#
++#       http://www.apache.org/licenses/LICENSE-2.0
++#
++#   Unless required by applicable law or agreed to in writing, software
++#   distributed under the License is distributed on an "AS IS" BASIS,
++#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++#   See the License for the specific language governing permissions and
++#   limitations under the License.
++
++"""Withdrawal deadlines are instants the business states (PROPOSED).
++
++`withdrawal_deadline` is the #1165 0.3 field, carried here on the
++`me.aappoint.attendance` commitment terms as proposed in #1198. The business
++computes it under the law of its contract; a platform only displays it. Each
++file in `fixtures/withdrawal/` is one jurisdiction case with the expected
++instant, the primary source, and the wrong answers it rules out.
++"""
++
++from datetime import datetime, timedelta
++import json
++from absl.testing import absltest, parameterized
++from framework.decorators import outside_catalog, requires_capability
++from local_services import capabilities as caps
++from local_services.base import FIXTURES_DIR, LocalServicesIntegrationTestBase
++
++CASES = [
++  json.loads(p.read_text(encoding="utf-8"))
++  for p in sorted((FIXTURES_DIR / "withdrawal").glob("*.json"))
++]
++EXECUTABLE = [c for c in CASES if c.get("status") != "open-question"]
++OPEN = [c for c in CASES if c.get("status") == "open-question"]
++
++
++def same_instant_and_offset(a: str, b: str) -> bool:
++  """Return whether two RFC 3339 strings name one instant with one offset."""
++  x, y = datetime.fromisoformat(a), datetime.fromisoformat(b)
++  return x == y and x.utcoffset() == y.utcoffset()
++
++
++@requires_capability(caps.ATTENDANCE)
++class WithdrawalDeadlineTest(
++  LocalServicesIntegrationTestBase, parameterized.TestCase
++):
++  """The stated deadline matches the fixture to the second and the offset."""
++
++  def concluded_booking(self, case: dict) -> dict:
++    """Conclude a booking at the fixture's instant; return its terms."""
++    self.at(case["concluded_at"])
++    start = (
++      datetime.fromisoformat(case["concluded_at"]) + timedelta(days=30)
++    ).isoformat()
++    s = self.scenario(
++      kind="appointment", starts=[start], policy={}, **case["scenario"]
++    )
++    booking = self.assert_success(
++      self.book(s["service_id"], s["slot_ids"][0]), "booking"
++    )
++    return booking["attendance"]["commitment_terms"]
++
++  @parameterized.named_parameters(*[(c["id"], c) for c in EXECUTABLE])
++  @outside_catalog(
++    "Proposed (#1165 0.3, #1198): withdrawal_deadline is the instant the "
++    "right ends, computed by the business under its law, in the buyer's "
++    "local offset, as an exclusive bound; null when no right applies"
++  )
++  def test_deadline_matches_fixture(self, case: dict) -> None:
++    """One jurisdiction fixture, end to end."""
++    terms = self.concluded_booking(case)
++    self.assertIn(
++      "withdrawal_deadline",
++      terms,
++      msg="withdrawal_deadline is absent; when no right applies it MUST be "
++      "null, because absent means 'not stated'",
++    )
++    got, want = terms["withdrawal_deadline"], case["expect_withdrawal_deadline"]
++    if want is None:
++      self.assertIsNone(got, msg=f"{case['id']}: {case['why']}")
++      return
++    self.assertIsNotNone(got, msg=f"{case['id']}: expected {want}")
++    wrong = {w["answer"]: w["behaviour"] for w in case["wrong_answers"]}
++    self.assertTrue(
++      same_instant_and_offset(got, want),
++      msg=f"{case['id']}: got {got}, want {want}"
++      + (f" ({wrong[got]})" if got in wrong else "")
++      + f". {case['why']}",
++    )
++    self.assertEqual(
++      terms.get("concluded_at") is not None,
++      True,
++      msg="concluded_at, the input to the deadline, is absent",
++    )
++
++  @parameterized.named_parameters(*[(c["id"], c) for c in OPEN])
++  @outside_catalog(
++    "Open question for #1165: 16 CFR 429.0(a)(5) gives different answers "
++    "for two lines sold on one buyer-requested repair visit"
++  )
++  def test_per_line_deadline(self, case: dict) -> None:
++    """Documents the case a single deadline per conversion cannot state."""
++    self.skip_not_exercised(
++      f"{case['id']}: no draft carries a per-line withdrawal_deadline yet; "
++      f"{case['consequence_for_the_draft']}"
++    )
++
++
++if __name__ == "__main__":
++  absltest.main()
+diff --git a/pyproject.toml b/pyproject.toml
+index a512863..81d43de 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -40,6 +40,7 @@ only-include = [
+     "core",
+     "common",
+     "shopping",
++    "local_services",
+     "platforms",
+     "runner.py",
+     "integration_test_utils.py",
+@@ -58,7 +59,7 @@ ucp-sdk = { path = "../python-sdk/", editable = true }
+ [tool.pytest.ini_options]
+ # A bare `pytest` runs the conformance suites against SERVER_URL. The unit
+ # tests of the framework itself need no server: run them with `pytest tests`.
+-testpaths = ["core", "common", "shopping"]
++testpaths = ["core", "common", "shopping", "local_services"]
+ 
+ [tool.ruff]
+ line-length = 80
+diff --git a/runner.py b/runner.py
+index fbeb529..48ebe8f 100644
+--- a/runner.py
++++ b/runner.py
+@@ -79,6 +79,19 @@ SUITE_REGISTRY: dict[str, list[str]] = {
+     "shopping.validation.invalid_input_test",
+     "shopping.rest.json_bodies_test",
+   ],
++  "local_services": [
++    "local_services.holds.hold_test",
++    "local_services.holds.provisional_hold_test",
++    "local_services.waitlist.waitlist_test",
++    "local_services.idempotency.idempotency_test",
++    "local_services.concurrency.double_booking_test",
++    "local_services.time.dst_test",
++    "local_services.quote.quote_conversion_test",
++    "local_services.commitment.commitment_terms_test",
++    "local_services.withdrawal.withdrawal_deadline_test",
++    "local_services.attendance.no_show_evidence_test",
++    "local_services.payment.payment_failure_test",
++  ],
+ }
+ 
+ 
+@@ -354,7 +367,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+   parser.add_argument(
+     "--suite",
+     default="all",
+-    help="Test suite(s) to run: all, core, common, shopping, or a "
++    help="Test suite(s) to run: all, core, common, shopping, "
++    "local_services, or a "
+     "comma-separated combination; a test module, class or file path (e.g. "
+     "shopping/discount/discount_test.py) runs that alone (default: all).",
+   )

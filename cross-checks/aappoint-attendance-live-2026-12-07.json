@@ -1,0 +1,410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aappoint.me/ucp/schemas/attendance.json",
+  "title": "Attendance Attestation for Committed Bookings",
+  "description": "DRAFT, public draft of 2026-11-27. Vendor extension me.aappoint.attendance for the Universal Commerce Protocol, published by AAppoint and offered to the community for discussion. Defines the commitment terms, timing rule, attendance attestation, determination, contest and outcome event for a booking. Authors: Ratapon Narkvichian, AAppoint. Contact: chongta@aappoint.me. License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); credit \"Ratapon Narkvichian, AAppoint\" and link to the canonical URL.",
+  "$comment": "Durations use ISO 8601 (for example PT15M). Timestamps use RFC 3339. Signatures follow the UCP signatures specification and are carried as detached JWS strings. No default durations are set by this schema.",
+  "type": "object",
+  "properties": {
+    "terms": {
+      "$ref": "#/$defs/commitment_terms"
+    },
+    "timing": {
+      "$ref": "#/$defs/timing"
+    },
+    "state": {
+      "$ref": "#/$defs/attendance_state"
+    },
+    "attestations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attestation"
+      }
+    },
+    "determination": {
+      "$ref": "#/$defs/determination"
+    },
+    "contests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contest"
+      }
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome_event"
+    }
+  },
+  "required": [
+    "terms",
+    "timing",
+    "state"
+  ],
+  "$defs": {
+    "profile_uri": {
+      "type": "string",
+      "format": "uri",
+      "description": "URI of a party's UCP profile. Its published keys verify that party's signatures."
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+      "description": "ISO 8601 duration, days to seconds."
+    },
+    "money": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Amount in the currency's minor units."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217 currency code."
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "commitment_terms": {
+      "type": "object",
+      "description": "The financial commitment the buyer makes before the booking is confirmed, and what happens to it. How the funds are held is left to the payment handler.",
+      "properties": {
+        "commitment": {
+          "$ref": "#/$defs/money"
+        },
+        "form": {
+          "type": "string",
+          "description": "Informative only. Open vocabulary; initial values: authorization_hold, escrow, prepaid_balance."
+        },
+        "on_arrived": {
+          "type": "string",
+          "description": "Open vocabulary; initial values: release, apply_to_bill."
+        },
+        "on_no_show": {
+          "type": "object",
+          "properties": {
+            "forfeit": {
+              "$ref": "#/$defs/money"
+            },
+            "recipient": {
+              "$ref": "#/$defs/profile_uri"
+            }
+          },
+          "required": [
+            "forfeit",
+            "recipient"
+          ],
+          "additionalProperties": false
+        },
+        "authority": {
+          "$ref": "#/$defs/profile_uri",
+          "description": "The attendance authority for this booking. Must not be the recipient of the forfeited commitment."
+        }
+      },
+      "required": [
+        "commitment",
+        "on_arrived",
+        "on_no_show",
+        "authority"
+      ],
+      "additionalProperties": false
+    },
+    "timing": {
+      "type": "object",
+      "description": "Declared by the business before the buyer commits. Fixed for the booking once confirmed.",
+      "properties": {
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "arrival_window": {
+          "type": "object",
+          "properties": {
+            "opens_before": {
+              "$ref": "#/$defs/duration"
+            },
+            "closes_after": {
+              "$ref": "#/$defs/duration"
+            }
+          },
+          "required": [
+            "opens_before",
+            "closes_after"
+          ],
+          "additionalProperties": false
+        },
+        "contest_window": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "required": [
+        "starts_at",
+        "arrival_window",
+        "contest_window"
+      ],
+      "additionalProperties": false
+    },
+    "attendance_state": {
+      "type": "string",
+      "enum": [
+        "expected",
+        "arrived",
+        "no_show",
+        "contested",
+        "final"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Open vocabulary. Initial values: business_staff, buyer_device, venue_device, service_event, third_party. Receivers must accept unknown values and treat them as unverified."
+        },
+        "operator": {
+          "$ref": "#/$defs/profile_uri"
+        },
+        "party": {
+          "type": "string",
+          "enum": [
+            "business",
+            "buyer",
+            "third_party"
+          ],
+          "description": "The operator's position in the booking."
+        }
+      },
+      "required": [
+        "type",
+        "operator",
+        "party"
+      ],
+      "additionalProperties": false
+    },
+    "attestation": {
+      "type": "object",
+      "description": "A signed statement by one source that the buyer arrived. Carries no images, biometric data or location traces.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "booking_id": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "evidence_ref": {
+          "type": "string",
+          "description": "Opaque reference to evidence held by the operator. The evidence itself is never carried."
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "booking_id",
+        "observed_at",
+        "source",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "determination": {
+      "type": "object",
+      "description": "Issued by the attendance authority to the business and the platform.",
+      "properties": {
+        "booking_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "arrived",
+            "no_show"
+          ],
+          "description": "The state this determination sets."
+        },
+        "determined_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "authority": {
+          "$ref": "#/$defs/profile_uri"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "attestation",
+            "window_closed",
+            "contest_resolved"
+          ]
+        },
+        "relied_on": {
+          "type": "array",
+          "description": "Attestations the authority relied on, by id, source type and party.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attestation_id": {
+                "type": "string"
+              },
+              "source_type": {
+                "type": "string"
+              },
+              "party": {
+                "type": "string",
+                "enum": [
+                  "business",
+                  "buyer",
+                  "third_party"
+                ]
+              }
+            },
+            "required": [
+              "attestation_id",
+              "source_type",
+              "party"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "absence_only": {
+          "type": "boolean",
+          "description": "True when a no_show rests only on the absence of a business attestation."
+        },
+        "contest_closes_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "booking_id",
+        "state",
+        "determined_at",
+        "authority",
+        "basis",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "contest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "booking_id": {
+          "type": "string"
+        },
+        "filed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "filed_by": {
+          "$ref": "#/$defs/profile_uri"
+        },
+        "party": {
+          "type": "string",
+          "enum": [
+            "business",
+            "buyer",
+            "third_party"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "attestation": {
+          "$ref": "#/$defs/attestation"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "booking_id",
+        "filed_at",
+        "filed_by",
+        "party",
+        "signature"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "reason"
+          ]
+        },
+        {
+          "required": [
+            "attestation"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "outcome_event": {
+      "type": "object",
+      "description": "Emitted once, when the state becomes final. Payment handlers act on it.",
+      "properties": {
+        "booking_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "commitment.release",
+            "commitment.forfeit"
+          ]
+        },
+        "final_state": {
+          "type": "string",
+          "enum": [
+            "arrived",
+            "no_show"
+          ]
+        },
+        "emitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "authority": {
+          "$ref": "#/$defs/profile_uri"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "booking_id",
+        "type",
+        "final_state",
+        "emitted_at",
+        "authority",
+        "signature"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "test_fixtures": {
+    "simulation_hooks": true,
+    "concurrent_requests": 16
+  }
+}

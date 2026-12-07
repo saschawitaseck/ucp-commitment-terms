@@ -1,0 +1,15 @@
+fixture                                line eligibility  expires_at                  result
+de-venue-dated-leisure-exempt             0 not_accepted None                        valid
+eu-de-christmas-rollover                  0 window       2026-12-29T00:00:00+01:00   valid
+us-429-repair-visit-mixed-lines           0 not_accepted None                        valid
+us-429-repair-visit-mixed-lines           1 window       2027-02-17T00:00:00-05:00   valid
+us-oh-429-across-dst                      0 window       2027-03-16T00:00:00-04:00   valid
+us-oh-429-presidents-day                  0 window       2027-02-17T00:00:00-05:00   valid
+us-on-premises-no-federal-right           0 not_accepted None                        valid
+
+7 of 7 policy instances validate against UCP's merged common policy type and return_eligibility
+
+negative controls (each must be rejected):
+  window without anchor              rejected  ('anchor' is a required property)
+  not_accepted carrying expires_at   rejected  (False schema does not allow '2026-12-29T00:00:00+01:00')
+  expires_at without offset          rejected  ('2026-12-29T00:00:00' is not a 'date-time')

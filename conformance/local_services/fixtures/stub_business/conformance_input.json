@@ -1,0 +1,8 @@
+{
+  "ucp_version": "2026-08-25",
+  "required_capabilities": [
+    "dev.usp-protocol.services.availability",
+    "dev.usp-protocol.services.bookings"
+  ],
+  "currency": "USD"
+}

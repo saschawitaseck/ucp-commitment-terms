@@ -1,0 +1,31 @@
+--- attendance.json	2026-12-07 12:51:04.607130468 +0100
++++ attendance.proposed.json	2026-12-07 12:51:04.587130683 +0100
+@@ -140,6 +140,14 @@
+         },
+         "contest_window": {
+           "$ref": "#/$defs/duration"
++        },
++        "arriving_party": {
++          "type": "string",
++          "enum": [
++            "buyer",
++            "business"
++          ],
++          "description": "Who travels to the other: `buyer` (a table, a class, a salon chair) or `business` (a plumber, a cleaner, a mobile groomer). When `business`, the arrival window bounds the provider's arrival, and a provider who has not arrived when it closes releases the commitment."
+         }
+       },
+       "required": [
+@@ -382,8 +390,11 @@
+           "type": "string",
+           "enum": [
+             "arrived",
+-            "no_show"
+-          ]
++            "no_show",
++            "provider_absent",
++            "withdrawn"
++          ],
++          "description": "The attendance state the outcome rests on. `provider_absent`: the business was the arriving party and did not arrive within the window. `withdrawn`: the buyer exercised a statutory or contractual withdrawal before the commitment could be forfeited. Both settle as `commitment.release`."
+         },
+         "emitted_at": {
+           "type": "string",

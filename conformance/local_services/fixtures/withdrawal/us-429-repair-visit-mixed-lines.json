@@ -1,0 +1,25 @@
+{
+  "id": "us-429-repair-visit-mixed-lines",
+  "status": "open-question",
+  "law": "16 CFR 429.0(a)(5) (read 7 Dec 2026 from the eCFR, current text)",
+  "quote": "\"(5) In which the buyer has initiated the contact and specifically requested the seller to visit the buyer's home for the purpose of repairing or performing maintenance upon the buyer's personal property. If, in the course of such a visit, the seller sells the buyer the right to receive additional services or goods other than replacement parts necessarily used in performing the maintenance or in making the repairs, the sale of those additional goods or services would not fall within this exclusion\"",
+  "scenario": {
+    "jurisdiction": "US-OH",
+    "tz": "America/New_York",
+    "buyer_tz": "America/New_York",
+    "buyer_requested_repair_visit": true
+  },
+  "concluded_at": "2027-02-11T18:00:00-05:00",
+  "lines": [
+    {
+      "item": "repair labour and replacement valve",
+      "expect_withdrawal_deadline": null
+    },
+    {
+      "item": "new water softener sold during the same visit",
+      "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00"
+    }
+  ],
+  "why": "One visit, one quote, two different answers: the repair is excluded, the upsell is not. A single withdrawal_deadline per booking or per conversion cannot state this; the deadline has to be attachable per line item (or per commitment portion).",
+  "consequence_for_the_draft": "#1165 0.3 carries one withdrawal_deadline per conversion. This fixture is the case that needs it per line."
+}

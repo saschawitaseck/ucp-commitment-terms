@@ -1,0 +1,20 @@
+diff --git a/specification.md b/specification.md
+index f918049..532a020 100644
+--- a/specification.md
++++ b/specification.md
+@@ -7626,6 +7626,15 @@ with [draft-ietf-httpapi-idempotency-key-header]:
+   with all state-modifying requests.
+ - The business **MUST** store the idempotency key with the operation result for
+   at least 24 hours.
++- A key is scoped to the platform that sent it (the profile in `USP-Agent`, or
++  `UCP-Agent` in UCP-Native mode) and to the operation. The same key from
++  another platform, or sent to another operation, is a new request and
++  **MUST NOT** return a stored result. This matches UCP's Idempotency Key
++  Requirements ("per-client, per-operation type") and the composite cache key
++  that [draft-ietf-httpapi-idempotency-key-header] Section 5 recommends.
++- Two requests carry the same parameters when the SHA-256 digests of their raw
++  body bytes are equal, as UCP specifies; a re-serialization of the same JSON
++  is a different request.
+ - If the business receives a request with a previously seen `Idempotency-Key` and
+   the same parameters, it **MUST** return the cached result without re-executing
+   the operation.

@@ -1,0 +1,39 @@
+# ucp-commitment-terms
+
+Executable companion to three [Universal Commerce Protocol](https://github.com/Universal-Commerce-Protocol/ucp) Local Services discussions: [#1198](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1198) (holds and conversion), [#1199](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1199) (arrival and no-show) and [#1165](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1165) (quote-first enquiries).
+
+This is not a UCP specification. It is a small set of fixtures and checks that make claims in those threads testable. Field names belong to their authors: `me.aappoint.attendance` is AAppoint's draft (Ratapon Narkvichian); `withdrawal_deadline`, `immediate_start_requested` and `accepted_pending_reconfirmation` are from Conan Watters' #1165 draft 0.3, with the withdrawal point first raised there by Patrick Pi.
+
+```
+pip install -r requirements.txt
+python -m pytest -q          # 32 tests, offline
+```
+
+## What the tests pin down
+
+| Property | Module | Thread |
+| :--- | :--- | :--- |
+| Terms imply an earliest-finality instant `F = max(starts_at + closes_after + contest_window, withdrawal_deadline)`. No forfeit is final before `F`, and the instrument behind the commitment must still be capturable at `F`. | `finality.py` | #1198 |
+| No party gains from a record it alone controls: a no-show that pays the business needs a source the business does not control that could have attested and did not. Otherwise the commitment releases. | `evidence.py` | #1199 |
+| A withdrawal clock starts when the contract is concluded. After a late acceptance that is the business's reconfirmation, not the buyer's click. | `deadline.py` | #1165 |
+| One settlement function with fixed precedence (in-time withdrawal, provider late, arrival, admissible no-show) over four scenarios: in-time withdrawal, late withdrawal then no-show, provider late, venue with no withdrawal right. | `settle.py` | #1198 |
+| A provisional hold plus a USP waitlist never sells a date twice if the waitlist is offered only after the hold can no longer convert. Offering on a competing request (a ranked second hold) double-books in four steps. Checked over every interleaving. | `slot_model.py` | #1198 |
+| Withdrawal deadlines are instants, not durations: US 16 CFR 429 counts Saturdays but not Sundays or federal holidays; EU periods roll past weekends and public holidays (Reg. 1182/71). | `deadline.py` | #1198 |
+
+## Schema checks
+
+Every terms fixture validates against AAppoint's published schema once three proposed keys are removed, fails it on exactly those keys (`commitment_terms` is `additionalProperties: false`), and validates against the schema with the keys added. Determination fixtures validate against the published `determination` definition unchanged. The withdrawal policy validates against UCP's `policy.json`.
+
+## Live-server conformance suite (`conformance/`)
+
+A `local_services/` package for [Universal-Commerce-Protocol/conformance](https://github.com/Universal-Commerce-Protocol/conformance), in that repo's own style, as a patch against `8eae71b`: 41 tests over HTTP (holds, provisional holds and the waitlist, idempotency, 16-way concurrent booking, DST, quote to job, commitment terms, withdrawal deadlines, arrival and no-show, payment failure). It ships with a small in-memory reference stub and 20 deliberately broken copies of it, one per rule. Latest run (7 Dec 2026, 13:02 CET): stub 40 passed / 1 skipped; **20 of 20 faults caught**; a server without the capability skips all 41. See `conformance/README.md` and `conformance/results/RESULTS.md`. Builds on Wix's USP vectors 101–107, which it executes over HTTP.
+
+## Cross-checks (`cross-checks/`) and proposed diffs (`defects/`)
+
+The same rules run against other people's public work, with scripts and outputs: Wix's `usp_check`, UCP's reference Business (run locally), AAppoint's published schema, Neighborhood Registry's public dataset, and UCP's merged policy schemas. `cross-checks/FINDINGS.md` lists every result. Nothing was sent to anyone's production endpoint beyond documented read-only GETs.
+
+## Not legal advice
+
+The deadline functions illustrate why a protocol should carry the business's computed instant rather than a rule. They cover the federal US floor and the EU directive only; state and national law add more.
+
+MIT licensed. Vendored schemas keep their own licenses, see `vendor/NOTICE.md`.

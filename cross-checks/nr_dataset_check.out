@@ -1,0 +1,12 @@
+listed profiles: 42405   ledger seats: 78
+distinct license_status values: ['active'] across 15 authorities
+rows checked after their own snapshot_date: 743 {'INS-FL': 743}  range 2026-11-12 00:00:06 .. 2026-11-12 01:03:16
+license_last_checked_at without an offset: 42483 of 42483
+profiles with no authority_source_url: 42390
+profiles with no city or no state: 3385
+reverification interval (days) -> rows: {365: 42481, 666: 2}
+checksum nr-verification-ledger-snapshot-2026-11-11.csv: match
+checksum nr-listed-profiles-2026-11-11.csv: match
+checksum README.md: MISMATCH
+checksum zenodo-metadata-draft.json: listed, but the file is not in the repo
+checksum export_dataset2.py: listed, but the file is not in the repo

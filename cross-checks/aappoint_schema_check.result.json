@@ -1,0 +1,76 @@
+{
+  "emitted": {
+    "state": "final",
+    "commitment_terms": {
+      "commitment": {
+        "amount": 15000,
+        "currency": "USD"
+      },
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+        "forfeit": {
+          "amount": 15000,
+          "currency": "USD"
+        },
+        "recipient": "https://stub-business.example/.well-known/ucp"
+      },
+      "authority": "https://attendance-authority.example/.well-known/ucp",
+      "arriving_party": "business",
+      "immediate_start_requested": false,
+      "concluded_at": "2027-02-01T09:00:00-05:00",
+      "withdrawal_deadline": "2027-02-05T00:00:00-05:00",
+      "form": "prepaid_balance"
+    },
+    "timing": {
+      "starts_at": "2027-02-23T10:00:00-05:00",
+      "arrival_window": {
+        "opens_before": "PT30M",
+        "closes_after": "PT2H"
+      },
+      "contest_window": "P2D"
+    },
+    "declared_sources": [
+      {
+        "type": "business_staff",
+        "operator": "https://stub-business.example/.well-known/ucp",
+        "party": "business"
+      },
+      {
+        "type": "buyer_device",
+        "operator": "https://stub-platform.example/.well-known/ucp",
+        "party": "buyer"
+      }
+    ],
+    "events": [
+      {
+        "booking_id": "bkg_00004",
+        "type": "commitment.release",
+        "final_state": "arrived",
+        "emitted_at": "2027-03-10T00:00:00-05:00",
+        "authority": "https://attendance-authority.example/.well-known/ucp",
+        "signature": "stub"
+      }
+    ],
+    "outcome": {
+      "type": "commitment.release",
+      "reason": "provider did not arrive within the window"
+    },
+    "outcome_event": {
+      "booking_id": "bkg_00004",
+      "type": "commitment.release",
+      "final_state": "arrived",
+      "emitted_at": "2027-03-10T00:00:00-05:00",
+      "authority": "https://attendance-authority.example/.well-known/ucp",
+      "signature": "stub"
+    }
+  },
+  "checks": {
+    "commitment_terms": [
+      "(root): Additional properties are not allowed ('arriving_party', 'concluded_at', 'immediate_start_requested', 'withdrawal_deadline' were unexpected)"
+    ],
+    "timing": [],
+    "declared_sources[] as $defs/source": [],
+    "outcome_event": [],
+    "commitment_terms_core_only": []
+  }
+}

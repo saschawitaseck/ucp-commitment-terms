@@ -1,0 +1,20 @@
+{
+  "id": "us-on-premises-no-federal-right",
+  "law": "16 CFR 429.0(a): the rule covers sales at a place other than the seller's place of business",
+  "scenario": {
+    "jurisdiction": "US-OH",
+    "sale_context": "on_premises",
+    "tz": "America/New_York",
+    "buyer_tz": "America/New_York"
+  },
+  "concluded_at": "2027-02-11T18:00:00-05:00",
+  "expect_withdrawal_deadline": null,
+  "why": "Sold at the business's premises: no federal cooling-off right. State law may add one; this fixture covers the federal floor only.",
+  "wrong_answers": [
+    {
+      "answer": "(key absent)",
+      "behaviour": "omits the key",
+      "costs": "as above"
+    }
+  ]
+}

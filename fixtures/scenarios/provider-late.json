@@ -1,0 +1,30 @@
+{
+  "description": "The technician arrives 12:40 EST; the window closed at 12:00. The failure is the provider's, so the buyer's commitment releases whatever else is recorded.",
+  "terms_fixture": "fixtures/terms/softener-us.json",
+  "business_profile": "https://plumber.example/.well-known/ucp",
+  "declared_sources": [
+    {
+      "type": "business_staff",
+      "party": "business"
+    },
+    {
+      "type": "buyer_device",
+      "party": "buyer"
+    }
+  ],
+  "provider_arrived_at": "2027-02-23T12:40:00-05:00",
+  "determination": {
+    "booking_id": "bk_1",
+    "state": "no_show",
+    "determined_at": "2027-02-23T12:00:01-05:00",
+    "authority": "https://attest.example/.well-known/ucp",
+    "basis": "window_closed",
+    "absence_only": true,
+    "contest_closes_at": "2027-02-25T12:00:00-05:00",
+    "signature": "eyJhbGciOiJFUzI1NiJ9..sig"
+  },
+  "expect": {
+    "outcome": "release",
+    "why": "provider arrived after the window closed"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Late acceptance not yet reconfirmed: no contract, so no withdrawal_deadline to state.",
+  "tz": "Europe/Vienna",
+  "valid_until": "2027-01-04T00:00:00+01:00",
+  "accepted_at": "2027-01-06T19:12:00+01:00",
+  "reconfirmed_at": null,
+  "expect_concluded_on": null
+}

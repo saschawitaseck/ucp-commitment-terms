@@ -1,0 +1,25 @@
+{
+  "id": "eu-de-christmas-rollover",
+  "law": "Directive 2011/83/EU Art. 9(2)(a); Regulation (EEC, Euratom) 1182/71 Art. 3(1), 3(4)",
+  "scenario": {
+    "jurisdiction": "DE",
+    "sale_context": "distance",
+    "tz": "Europe/Berlin",
+    "buyer_tz": "Europe/Berlin"
+  },
+  "concluded_at": "2026-12-11T15:00:00+01:00",
+  "expect_withdrawal_deadline": "2026-12-29T00:00:00+01:00",
+  "why": "Day 14 after Fri 11 Dec is Fri 25 Dec, a public holiday; 26 Dec is a holiday and a Saturday, 27 Dec a Sunday. Art. 3(4) runs the period to the end of the next working day, Mon 28 Dec. The protocol carries the exclusive bound: local midnight at the end of that day.",
+  "wrong_answers": [
+    {
+      "answer": "2026-12-26T00:00:00+01:00",
+      "behaviour": "14 calendar days, no roll-forward",
+      "costs": "three days of the buyer's right"
+    },
+    {
+      "answer": "2026-12-29T00:00:00Z",
+      "behaviour": "midnight in UTC",
+      "costs": "accepts withdrawals for an extra hour after the right ended"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "type": "com.meetcarver.policy.withdrawal",
+  "description": { "plain": "No statutory right of withdrawal: venue hire for a fixed date is exempt under Art. 16(l) of Directive 2011/83/EU. Cancellation terms are in the agreement." },
+  "applies_to": ["$.line_items[0]"],
+  "url": "https://venue.example/terms#withdrawal"
+}

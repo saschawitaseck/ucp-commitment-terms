@@ -1,0 +1,22 @@
+{
+  "description": "Only venue staff could check the buyer in; their silence would earn the venue the deposit.",
+  "terms_fixture": "fixtures/terms/venue-de.json",
+  "business_profile": "https://venue.example/.well-known/ucp",
+  "declared_sources": [
+    {
+      "type": "business_staff",
+      "party": "business"
+    }
+  ],
+  "determination": {
+    "booking_id": "bk_1",
+    "state": "no_show",
+    "determined_at": "2027-09-18T17:00:01+02:00",
+    "authority": "https://attest.example/.well-known/ucp",
+    "basis": "window_closed",
+    "absence_only": true,
+    "contest_closes_at": "2027-09-21T17:00:00+02:00",
+    "signature": "eyJhbGciOiJFUzI1NiJ9..sig"
+  },
+  "expect_admissible": false
+}

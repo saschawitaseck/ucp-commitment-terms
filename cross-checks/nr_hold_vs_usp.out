@@ -1,0 +1,5 @@
+NR hold members: ['confirmed', 'createdAt', 'expiresAt', 'hold', 'holdId', 'note', 'profileUrl', 'providerId', 'providerName', 'request', 'requestNote', 'requestRef', 'requestedEnd', 'requestedStart', 'requesterContact', 'requesterName', 'response', 'result', 'service', 'status', 'ucp']
+restyle a USP-defined snake_case name: ['/createdAt', '/expiresAt', '/holdId', '/profileUrl', '/providerId']
+USP hold status enum: ['active', 'expired', 'released', 'converted']
+NR hold status enum:  ['intent_recorded', 'lapsed']
+NR result enum:       ['intent_recorded', 'hold_lapsed', 'hold_not_found', 'not_bookable', 'invalid_query', 'upstream_unavailable']
