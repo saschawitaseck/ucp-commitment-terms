@@ -1,0 +1,8 @@
+ucp-commitment-terms
+Copyright 2026 Sascha Witaseck
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes unmodified copies of files from other projects, each under its own
+license; see vendor/NOTICE.md. conformance/NOTICE.md explains the "UCP Authors"
+header on the files under conformance/local_services/.

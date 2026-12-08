@@ -37,4 +37,4 @@ The same rules run against other people's public work, with scripts and outputs:
 
 The deadline functions illustrate why a protocol should carry the business's computed instant rather than a rule. They cover the federal US floor and the EU directive only; state and national law add more.
 
-MIT licensed. Vendored schemas keep their own licenses, see `vendor/NOTICE.md`.
+Apache-2.0 licensed (see `LICENSE` and `NOTICE`), the same license as UCP. Vendored schemas keep their own licenses, see `vendor/NOTICE.md`.
