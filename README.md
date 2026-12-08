@@ -6,7 +6,7 @@ This is not a UCP specification. It is a small set of fixtures and checks that m
 
 ```
 pip install -r requirements.txt
-python -m pytest -q          # 32 tests, offline
+python -m pytest -q          # 47 tests, offline
 ```
 
 ## What the tests pin down
@@ -14,6 +14,7 @@ python -m pytest -q          # 32 tests, offline
 | Property | Module | Thread |
 | :--- | :--- | :--- |
 | Terms imply an earliest-finality instant `F = max(starts_at + closes_after + contest_window, withdrawal_deadline)`. No forfeit is final before `F`, and the instrument behind the commitment must still be capturable at `F`. | `finality.py` | #1198 |
+| The instrument check (rule 3) runs at conversion and again at every restatement, with three outcomes when the hold lapses before `F`: renew, fall back to an agreed fee, or reject. A stated `final_not_before` is a floor (the later of stated and derived counts), and a restatement that moves the arrival window without restating it is rejected. Language-neutral vectors in `fixtures/restatement/`: the Ohio job at conversion and after a slipped closing (install moved to Tue 16 Mar, `F` Thu 18 Mar 12:00), including a slip announced after the hold already lapsed, which leaves no renewal. | `restatement.py` | #1198 |
 | No party gains from a record it alone controls: a no-show that pays the business needs a source the business does not control that could have attested and did not. Otherwise the commitment releases. | `evidence.py` | #1199 |
 | A withdrawal clock starts when the contract is concluded. After a late acceptance that is the business's reconfirmation, not the buyer's click. | `deadline.py` | #1165 |
 | One settlement function with fixed precedence (in-time withdrawal, provider late, arrival, admissible no-show) over four scenarios: in-time withdrawal, late withdrawal then no-show, provider late, venue with no withdrawal right. | `settle.py` | #1198 |

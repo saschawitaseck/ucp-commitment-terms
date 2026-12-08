@@ -1,0 +1,871 @@
+{
+ "_about": "Ohio water-softener job from #1198: sold Thu 11 Feb 2027 15:00 at the kitchen table, install Tue 23 Feb 08:00 with a 4-hour arrival window and a 2-day contest window, FTC cooling-off to the end of Tue 16 Feb. Slipped closing: the customer's home closing slips and the install moves three weeks to Tue 16 Mar (after the US switch to daylight time on Sun 14 Mar, hence -04:00). Each case lists the versions of the terms in order (conversion first, then restatements), the instrument, and the expected result of the check at each version. 'instrument' and 'on_instrument_lapse' are placeholder names, not proposed UCP fields.",
+ "cases": [
+  {
+   "name": "conversion_mastercard_preauth_covers",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "name": "conversion_visa_card_present_lapses_no_clause",
+   "instrument": {
+    "type": "visa_card_present_other",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "reject",
+     "reason": "instrument_lapses_before_final_not_before",
+     "instrument_expires_at": "2027-02-16T15:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "name": "slipped_closing_no_clause",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-03-18T12:00:00-04:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "reject",
+     "reason": "instrument_lapses_before_final_not_before",
+     "final_not_before": "2027-03-18T12:00:00-04:00"
+    }
+   ]
+  },
+  {
+   "name": "slipped_closing_renew",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "renew": "reauthorize the commitment amount before the hold lapses"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-03-18T12:00:00-04:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "renew": "reauthorize the commitment amount before the hold lapses"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "renew",
+     "renew_by": "2027-03-13T15:00:00-05:00",
+     "final_not_before": "2027-03-18T12:00:00-04:00"
+    }
+   ],
+   "made_at": [
+    "2027-02-11T15:00:00-05:00",
+    "2027-03-08T10:00:00-05:00"
+   ],
+   "_note": "Slip announced Mon 8 Mar: the hold can still be renewed, by Sat 13 Mar 15:00, three days before the new install date."
+  },
+  {
+   "name": "slipped_closing_announced_after_the_hold_lapsed",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "renew": "reauthorize the commitment amount before the hold lapses"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-03-18T12:00:00-04:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "renew": "reauthorize the commitment amount before the hold lapses"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "reject",
+     "reason": "instrument_already_lapsed",
+     "final_not_before": "2027-03-18T12:00:00-04:00"
+    }
+   ],
+   "made_at": [
+    "2027-02-11T15:00:00-05:00",
+    "2027-03-15T09:00:00-04:00"
+   ],
+   "_note": "Same terms, but the slip is announced Mon 15 Mar, after the hold lapsed on Sat 13 Mar. Renewal is no longer possible."
+  },
+  {
+   "name": "slipped_closing_announced_late_agreed_fee_fallback",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "fallback": "agreed_fee"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-03-18T12:00:00-04:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "fallback": "agreed_fee"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "fallback",
+     "final_not_before": "2027-03-18T12:00:00-04:00"
+    }
+   ],
+   "made_at": [
+    "2027-02-11T15:00:00-05:00",
+    "2027-03-15T09:00:00-04:00"
+   ],
+   "_note": "Announced late again, with the agreed-fee fallback instead: it still passes, because a fee paid after the visit has nothing to lapse."
+  },
+  {
+   "name": "slipped_closing_agreed_fee_fallback",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "fallback": "agreed_fee"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-03-18T12:00:00-04:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false,
+      "on_instrument_lapse": {
+       "fallback": "agreed_fee"
+      }
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "fallback",
+     "final_not_before": "2027-03-18T12:00:00-04:00"
+    }
+   ]
+  },
+  {
+   "name": "slipped_closing_final_not_before_not_restated",
+   "instrument": {
+    "type": "mastercard_preauthorization",
+    "authorized_at": "2027-02-11T15:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-03-13T15:00:00-05:00"
+    },
+    {
+     "outcome": "reject",
+     "reason": "stale_final_not_before",
+     "stated_too_early": true
+    }
+   ]
+  },
+  {
+   "name": "agreed_fee_flow_states_no_final_not_before",
+   "instrument": null,
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD"
+      },
+      "form": "agreed_obligation",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    },
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD"
+      },
+      "form": "agreed_obligation",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-03-16T08:00:00-04:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "reason": "nothing_to_lapse"
+    },
+    {
+     "outcome": "covered",
+     "reason": "nothing_to_lapse"
+    }
+   ]
+  },
+  {
+   "name": "stated_final_not_before_too_early",
+   "_note": "The business states F as the end of the arrival window and forgets the contest window. Under rule 2 the check uses the later derived F (Thu 25 Feb 12:00), so a 10-day authorization taken Sun 14 Feb 12:00 (lapses Wed 24 Feb 12:00) is rejected. If the stated date were trusted it would pass.",
+   "instrument": {
+    "type": "visa_card_absent_cardholder_initiated",
+    "authorized_at": "2027-02-14T12:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-23T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "reject",
+     "reason": "instrument_lapses_before_final_not_before",
+     "stated_too_early": true,
+     "final_not_before": "2027-02-25T12:00:00-05:00",
+     "instrument_expires_at": "2027-02-24T12:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "name": "expiry_exactly_at_final_not_before",
+   "_note": "Boundary: a hold that is still valid at F counts as covered, the same rule as finality.authorization_covers.",
+   "instrument": {
+    "type": "mastercard_final_authorization",
+    "authorized_at": "2027-02-18T12:00:00-05:00"
+   },
+   "versions": [
+    {
+     "terms": {
+      "commitment": {
+       "amount": 40000,
+       "currency": "USD",
+       "final_not_before": "2027-02-25T12:00:00-05:00",
+       "basis": [
+        "arrival_window_close+contest_window",
+        "withdrawal_period_end"
+       ]
+      },
+      "form": "authorization_hold",
+      "on_arrived": "apply_to_bill",
+      "on_no_show": {
+       "forfeit": {
+        "amount": 15000,
+        "currency": "USD"
+       },
+       "recipient": "https://plumber.example/.well-known/ucp"
+      },
+      "authority": "https://attest.example/.well-known/ucp",
+      "arriving_party": "business",
+      "withdrawal_deadline": "2027-02-17T00:00:00-05:00",
+      "immediate_start_requested": false
+     },
+     "timing": {
+      "starts_at": "2027-02-23T08:00:00-05:00",
+      "arrival_window": {
+       "opens_before": "PT0M",
+       "closes_after": "PT4H"
+      },
+      "contest_window": "P2D"
+     },
+     "state": "expected"
+    }
+   ],
+   "expect": [
+    {
+     "outcome": "covered",
+     "instrument_expires_at": "2027-02-25T12:00:00-05:00"
+    }
+   ]
+  }
+ ]
+}
