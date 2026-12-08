@@ -1,0 +1,185 @@
+{
+ "_about": "A one-day workshop in Hamburg: 8 seats and a projector hire booked on Mon 1 Mar 2027, 4 more seats added on Mon 3 May, five days before the event (Sat 8 May). Each line is concluded when it is added, so each has its own withdrawal deadline; the booking's card authorization was renewed at the add-on. Seat prices are per line, in euro cents. Whether a given rental or seat block is outside Art. 16(l) of Directive 2011/83/EU is a legal question this fixture does not answer: it assumes the 14-day right applies to every line. Not legal advice.",
+ "booking": {
+  "booking_id": "bk_hh",
+  "business_profile": "https://workshop.example/.well-known/ucp",
+  "concluded_at": "2027-03-01T10:00:00+01:00",
+  "price": {
+   "amount": 114000,
+   "currency": "EUR"
+  },
+  "timing": {
+   "starts_at": "2027-05-08T09:00:00+02:00",
+   "arrival_window": {
+    "opens_before": "PT30M",
+    "closes_after": "PT30M"
+   },
+   "contest_window": "P2D",
+   "tz": "Europe/Berlin"
+  },
+  "withdrawal": {
+   "rule": "eu-2011-83-art9",
+   "jurisdiction": "DE-HH",
+   "tz": "Europe/Berlin"
+  },
+  "payment": {
+   "instrument": {
+    "type": "visa_card_absent_cardholder_initiated",
+    "authorized_at": "2027-05-03T09:30:00+02:00"
+   }
+  },
+  "no_show": {
+   "attendance_recorded_by": "https://attest.example/.well-known/attendance"
+  },
+  "lines": [
+   {
+    "line_id": "seats-1",
+    "kind": "attendee_seats",
+    "quantity": 8,
+    "price": {
+     "amount": 72000,
+     "currency": "EUR"
+    },
+    "concluded_at": "2027-03-01T10:00:00+01:00",
+    "withdrawal": {
+     "rule": "eu-2011-83-art9",
+     "jurisdiction": "DE-HH",
+     "tz": "Europe/Berlin",
+     "deadline": "2027-03-16T00:00:00+01:00"
+    },
+    "no_show": {
+     "fee": {
+      "amount": 36000,
+      "currency": "EUR"
+     }
+    }
+   },
+   {
+    "line_id": "projector",
+    "kind": "rental_item",
+    "quantity": 1,
+    "price": {
+     "amount": 6000,
+     "currency": "EUR"
+    },
+    "concluded_at": "2027-03-01T10:00:00+01:00",
+    "withdrawal": {
+     "rule": "eu-2011-83-art9",
+     "jurisdiction": "DE-HH",
+     "tz": "Europe/Berlin",
+     "deadline": "2027-03-16T00:00:00+01:00"
+    },
+    "no_show": {
+     "fee": {
+      "amount": 3000,
+      "currency": "EUR"
+     }
+    }
+   },
+   {
+    "line_id": "seats-2",
+    "kind": "attendee_seats",
+    "quantity": 4,
+    "price": {
+     "amount": 36000,
+     "currency": "EUR"
+    },
+    "concluded_at": "2027-05-03T09:30:00+02:00",
+    "withdrawal": {
+     "rule": "eu-2011-83-art9",
+     "jurisdiction": "DE-HH",
+     "tz": "Europe/Berlin",
+     "deadline": "2027-05-19T00:00:00+02:00"
+    },
+    "no_show": {
+     "fee": {
+      "amount": 18000,
+      "currency": "EUR"
+     }
+    }
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "withdrawal_of_the_add_on_alone",
+   "result": "On Thu 6 May the buyer withdraws and then does not come. With one withdrawal deadline for the booking, the late add-on (14th day: Mon 17 May, Whit Monday, so the right runs to the end of Tue 18 May) makes the whole booking releasable: the 390.00 euro forfeit is zero. With a deadline per line only the add-on is released and the other two lines forfeit.",
+   "withdrawal_at": "2027-05-06T18:00:00+02:00",
+   "determination": {
+    "booking_id": "bk_hh",
+    "state": "no_show",
+    "determined_at": "2027-05-08T09:30:01+02:00",
+    "authority": "https://attest.example/.well-known/attendance",
+    "basis": "window_closed",
+    "absence_only": true,
+    "contest_closes_at": "2027-05-10T09:30:00+02:00"
+   },
+   "declared_sources": [
+    {
+     "type": "business_staff",
+     "party": "business"
+    },
+    {
+     "type": "buyer_device",
+     "party": "buyer"
+    }
+   ],
+   "expect": {
+    "per_line": {
+     "seats-1": {
+      "outcome": "forfeit",
+      "amount": {
+       "amount": 36000,
+       "currency": "EUR"
+      },
+      "final_not_before": "2027-05-10T09:30:00+02:00"
+     },
+     "projector": {
+      "outcome": "forfeit",
+      "amount": {
+       "amount": 3000,
+       "currency": "EUR"
+      },
+      "final_not_before": "2027-05-10T09:30:00+02:00"
+     },
+     "seats-2": {
+      "outcome": "release",
+      "why": "withdrawal received before withdrawal_deadline"
+     }
+    },
+    "booking_level": {
+     "outcome": "release",
+     "why": "withdrawal received before withdrawal_deadline"
+    }
+   }
+  },
+  {
+   "name": "partial_cancel_that_moves_final_not_before",
+   "result": "Cancelling a line moves F only if it is the line that sets F. Cancel the 8 seats or the projector and F stays Wed 19 May 00:00, past the card authorization (it lapses Thu 13 May), so the booking is still rejected. Cancel the 4 late seats and F drops to Mon 10 May 09:30, the authorization covers it, and the booking-level withdrawal deadline moves back from 19 May to 16 March.",
+   "expect": {
+    "cancelled": {
+     "none": {
+      "final_not_before": "2027-05-19T00:00:00+02:00",
+      "withdrawal_deadline": "2027-05-19T00:00:00+02:00",
+      "outcome": "reject"
+     },
+     "seats-1": {
+      "final_not_before": "2027-05-19T00:00:00+02:00",
+      "withdrawal_deadline": "2027-05-19T00:00:00+02:00",
+      "outcome": "reject"
+     },
+     "projector": {
+      "final_not_before": "2027-05-19T00:00:00+02:00",
+      "withdrawal_deadline": "2027-05-19T00:00:00+02:00",
+      "outcome": "reject"
+     },
+     "seats-2": {
+      "final_not_before": "2027-05-10T09:30:00+02:00",
+      "withdrawal_deadline": "2027-03-16T00:00:00+01:00",
+      "outcome": "covered"
+     }
+    }
+   }
+  }
+ ]
+}

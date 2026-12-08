@@ -1,0 +1,95 @@
+{
+ "_about": "Dates held months ahead, for venues in two countries. A hold has its own expiry, separate from F, and it is converted into a booking on a day the buyer chooses. 'instrument' names are this repository's (finality.AUTH_VALIDITY_DAYS). Fake venues; `.example` domains. Not legal advice: the Lisbon case assumes Directive 2011/83/EU Art. 9 applies to the service.",
+ "cases": [
+  {
+   "name": "melbourne_vineyard_hold_120_days",
+   "result": "The hold runs 120 days but the card authorization taken with it backs only the first 30, so 90 days of the hold have nothing behind them. Converting on the last day does not fix that: no authorization window reaches F, which is more than 185 days after the longest one lapses. At conversion the terms need a captured deposit (nothing to lapse), an agreed-fee fallback or a renewal clause.",
+   "hold": {
+    "created_at": "2026-12-15T11:00:00+11:00",
+    "expires_at": "2027-04-14T11:00:00+10:00",
+    "instrument": {
+     "type": "mastercard_preauthorization",
+     "authorized_at": "2026-12-15T11:00:00+11:00"
+    }
+   },
+   "booking": {
+    "booking_id": "bk_mel",
+    "concluded_at": "2027-04-14T11:00:00+10:00",
+    "timing": {
+     "starts_at": "2027-11-13T18:00:00+11:00",
+     "arrival_window": {
+      "opens_before": "PT1H",
+      "closes_after": "PT6H"
+     },
+     "contest_window": "P2D",
+     "tz": "Australia/Melbourne"
+    },
+    "withdrawal": {
+     "rule": "none",
+     "deadline": null
+    },
+    "payment": {
+     "instrument": {
+      "type": "mastercard_preauthorization",
+      "authorized_at": "2027-04-14T11:00:00+10:00"
+     }
+    }
+   },
+   "expect": {
+    "hold": {
+     "hold_runs_days": 120,
+     "backed_until": "2027-01-14T11:00:00+11:00",
+     "unbacked_days": 90,
+     "outcome": "reject",
+     "reason": "hold_outlives_its_backing"
+    },
+    "converted_as_authorization": {
+     "final_not_before": "2027-11-16T00:00:00+11:00",
+     "instrument_expires_at": "2027-05-14T11:00:00+10:00",
+     "outcome": "reject",
+     "reason": "instrument_lapses_before_final_not_before"
+    },
+    "converted_as_captured_deposit": {
+     "final_not_before": "2027-11-16T00:00:00+11:00",
+     "outcome": "covered",
+     "reason": "nothing_to_lapse"
+    }
+   }
+  },
+  {
+   "name": "lisbon_hold_until_four_days_before_the_event",
+   "result": "F is not a property of the hold. The withdrawal period starts when the buyer converts, so the same hold gives an F between Tue 28 Sep 17:00 (converted on or before Mon 13 Sep) and Thu 7 Oct 00:00 (converted on the last day). One day later moves F by two days when the 14th day is Tue 5 Oct, a Portuguese public holiday. A hold that must leave F alone has to expire by 12 days before the event.",
+   "hold": {
+    "created_at": "2026-12-18T10:00:00+00:00",
+    "expires_at": "2027-09-21T12:00:00+01:00"
+   },
+   "booking": {
+    "booking_id": "bk_lis",
+    "timing": {
+     "starts_at": "2027-09-25T15:00:00+01:00",
+     "arrival_window": {
+      "opens_before": "PT1H",
+      "closes_after": "PT2H"
+     },
+     "contest_window": "P3D",
+     "tz": "Europe/Lisbon"
+    },
+    "withdrawal": {
+     "rule": "eu-2011-83-art9",
+     "jurisdiction": "PT",
+     "tz": "Europe/Lisbon"
+    }
+   },
+   "expect": {
+    "latest_conversion_day_that_leaves_f_alone": "2027-09-13",
+    "final_not_before_by_conversion_day": {
+     "2026-12-18": "2027-09-28T17:00:00+01:00",
+     "2027-09-13": "2027-09-28T17:00:00+01:00",
+     "2027-09-14": "2027-09-29T00:00:00+01:00",
+     "2027-09-20": "2027-10-05T00:00:00+01:00",
+     "2027-09-21": "2027-10-07T00:00:00+01:00"
+    }
+   }
+  }
+ ]
+}

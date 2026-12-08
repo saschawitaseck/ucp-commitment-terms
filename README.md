@@ -6,7 +6,7 @@ This is not a UCP specification. It is a small set of fixtures and checks that m
 
 ```
 pip install -r requirements.txt
-python -m pytest -q          # 47 tests, offline
+python -m pytest -q          # 68 tests, offline
 ```
 
 ## What the tests pin down
@@ -24,6 +24,10 @@ python -m pytest -q          # 47 tests, offline
 ## Schema checks
 
 Every terms fixture validates against AAppoint's published schema once three proposed keys are removed, fails it on exactly those keys (`commitment_terms` is `additionalProperties: false`), and validates against the schema with the keys added. Determination fixtures validate against the published `determination` definition unchanged. The withdrawal policy validates against UCP's `policy.json`.
+
+## Venue and events fixtures (`fixtures/local-services/`)
+
+Holds taken months ahead, instalment schedules and what happens when the event moves, and one booking with several lines (seats, a rental, a late add-on) with a partial cancel: fake venues in four countries, each case with one result a test proves. See [`fixtures/local-services/README.md`](fixtures/local-services/README.md). Field names follow [booked-services-kit](https://github.com/saschawitaseck/booked-services-kit) where they overlap; [venue-booking-mcp](https://github.com/saschawitaseck/venue-booking-mcp) serves fake venues in the same shape. Counting contest-window days as calendar days in `timing.tz` (47 or 49 hours across a clock change, not 48) is in `finality.py` too, as in the kit.
 
 ## Live-server conformance suite (`conformance/`)
 

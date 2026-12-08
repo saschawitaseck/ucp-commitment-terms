@@ -1,0 +1,160 @@
+{
+ "_about": "A concert hall in Osaka sold on four instalments (JPY has no minor unit, so amounts are whole yen): 30% at booking, 30%, 20%, and a 20% balance 30 days before the event. Then the event moves earlier, restated on Wed 10 Mar 2027. `due_rule` is a placeholder for an instalment that follows the event: it is due that long before `starts_at`.",
+ "move": {
+  "new_starts_at": "2027-05-15T17:00:00+09:00",
+  "made_at": "2027-03-10T10:00:00+09:00"
+ },
+ "cases": [
+  {
+   "name": "fixed_dates_the_event_moves_earlier",
+   "result": "F is restated from Tue 21 Sep to Tue 18 May, and both unpaid instalments (40% of the price, 720,000 yen) now fall after it. By then the booking has settled (released, or forfeited and final), so nothing covers them.",
+   "booking": {
+    "booking_id": "bk_osaka",
+    "concluded_at": "2026-12-18T10:00:00+09:00",
+    "price": {
+     "amount": 1800000,
+     "currency": "JPY"
+    },
+    "timing": {
+     "starts_at": "2027-09-18T17:00:00+09:00",
+     "arrival_window": {
+      "opens_before": "PT1H",
+      "closes_after": "PT5H"
+     },
+     "contest_window": "P3D",
+     "tz": "Asia/Tokyo"
+    },
+    "withdrawal": {
+     "rule": "none",
+     "deadline": null
+    },
+    "payment": {
+     "schedules": [
+      {
+       "id": "sch_1",
+       "type": "immediate",
+       "description": {
+        "plain": "30% deposit, taken at booking."
+       },
+       "kind": "deposit",
+       "amount": 540000,
+       "due_at": "2026-12-18T10:00:00+09:00",
+       "paid_at": "2026-12-18T10:05:00+09:00"
+      },
+      {
+       "id": "sch_2",
+       "type": "deferred",
+       "description": {
+        "plain": "30%, due 22 March 2027."
+       },
+       "kind": "instalment",
+       "amount": 540000,
+       "due_at": "2027-03-22T17:00:00+09:00",
+       "paid_at": "2027-03-05T09:12:00+09:00"
+      },
+      {
+       "id": "sch_3",
+       "type": "deferred",
+       "description": {
+        "plain": "20%, due 20 June 2027."
+       },
+       "kind": "instalment",
+       "amount": 360000,
+       "due_at": "2027-06-20T17:00:00+09:00"
+      },
+      {
+       "id": "sch_4",
+       "type": "deferred",
+       "description": {
+        "plain": "20% balance, due 19 August 2027."
+       },
+       "kind": "balance",
+       "amount": 360000,
+       "due_at": "2027-08-19T17:00:00+09:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "instalments_that_follow_the_event",
+   "result": "Tying the instalments to the event removes the dangling ones, but the 90-day instalment is now due on Sun 14 Feb, nearly 24 days before the move was made. Either way an earlier move needs a rule for what is already due.",
+   "booking": {
+    "booking_id": "bk_osaka",
+    "concluded_at": "2026-12-18T10:00:00+09:00",
+    "price": {
+     "amount": 1800000,
+     "currency": "JPY"
+    },
+    "timing": {
+     "starts_at": "2027-09-18T17:00:00+09:00",
+     "arrival_window": {
+      "opens_before": "PT1H",
+      "closes_after": "PT5H"
+     },
+     "contest_window": "P3D",
+     "tz": "Asia/Tokyo"
+    },
+    "withdrawal": {
+     "rule": "none",
+     "deadline": null
+    },
+    "payment": {
+     "schedules": [
+      {
+       "id": "sch_1",
+       "type": "immediate",
+       "description": {
+        "plain": "30% deposit, taken at booking."
+       },
+       "kind": "deposit",
+       "amount": 540000,
+       "due_at": "2026-12-18T10:00:00+09:00",
+       "paid_at": "2026-12-18T10:05:00+09:00"
+      },
+      {
+       "id": "sch_2",
+       "type": "deferred",
+       "description": {
+        "plain": "30%, due 180 days before the event."
+       },
+       "kind": "instalment",
+       "amount": 540000,
+       "due_at": "2027-03-22T17:00:00+09:00",
+       "paid_at": "2027-03-05T09:12:00+09:00",
+       "due_rule": {
+        "before_starts_at": "P180D"
+       }
+      },
+      {
+       "id": "sch_3",
+       "type": "deferred",
+       "description": {
+        "plain": "20%, due 90 days before the event."
+       },
+       "kind": "instalment",
+       "amount": 360000,
+       "due_at": "2027-06-20T17:00:00+09:00",
+       "due_rule": {
+        "before_starts_at": "P90D"
+       }
+      },
+      {
+       "id": "sch_4",
+       "type": "deferred",
+       "description": {
+        "plain": "20% balance, due 30 days before the event."
+       },
+       "kind": "balance",
+       "amount": 360000,
+       "due_at": "2027-08-19T17:00:00+09:00",
+       "due_rule": {
+        "before_starts_at": "P30D"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

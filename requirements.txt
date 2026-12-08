@@ -2,4 +2,5 @@ jsonschema>=4.23
 referencing>=0.35
 rfc3339-validator>=0.1.4
 holidays>=0.60
+python-dateutil>=2.9
 pytest>=8
