@@ -1,10 +1,14 @@
 # ucp-commitment-terms
 
-Executable companion to three [Universal Commerce Protocol](https://github.com/Universal-Commerce-Protocol/ucp) Local Services discussions: [#1198](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1198) (holds and conversion), [#1199](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1199) (arrival and no-show) and [#1165](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1165) (quote-first enquiries).
+A personal project by Sascha Witaseck, not an official UCP repository. It holds executable checks for three [Universal Commerce Protocol](https://github.com/Universal-Commerce-Protocol/ucp) Local Services discussions: [#1198](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1198) (holds and conversion), [#1199](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1199) (arrival and no-show) and [#1165](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1165) (quote-first enquiries).
 
-This is not a UCP specification. It is a small set of fixtures and checks that make claims in those threads testable. Field names belong to their authors: `me.aappoint.attendance` is AAppoint's draft (Ratapon Narkvichian); `withdrawal_deadline`, `immediate_start_requested` and `accepted_pending_reconfirmation` are from Conan Watters' #1165 draft 0.3, with the withdrawal point first raised there by Patrick Pi.
+It is not a UCP specification. It is a small set of fixtures and checks that make claims in those threads testable. Field names belong to their authors: `me.aappoint.attendance` is AAppoint's draft (Ratapon Narkvichian); `withdrawal_deadline`, `immediate_start_requested` and `accepted_pending_reconfirmation` are from Conan Watters' #1165 draft 0.3, with the withdrawal point first raised there by Patrick Pi.
+
+## Run it in 60 seconds
 
 ```
+git clone https://github.com/saschawitaseck/ucp-commitment-terms && cd ucp-commitment-terms
+python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q          # 75 tests, offline
 ```
@@ -14,11 +18,11 @@ python -m pytest -q          # 75 tests, offline
 | Property | Module | Thread |
 | :--- | :--- | :--- |
 | Terms imply an earliest-finality instant `F = max(starts_at + closes_after + contest_window, withdrawal_deadline)`. No forfeit is final before `F`, and the instrument behind the commitment must still be capturable at `F`. | `finality.py` | #1198 |
-| The instrument check (rule 3) runs at conversion and again at every restatement, with three outcomes when the hold lapses before `F`: renew, fall back to an agreed fee, or reject. A stated `final_not_before` is a floor (the later of stated and derived counts), and a restatement that moves the arrival window without restating it is rejected. Language-neutral vectors in `fixtures/restatement/`: the water-softener job at conversion and after a slipped closing (install moved to Tue 16 Mar, `F` Thu 18 Mar 12:00), including a slip announced after the hold already lapsed, which leaves no renewal. | `restatement.py` | #1198 |
+| The instrument check (rule 3) runs at conversion and again at every restatement, with three outcomes when the hold lapses before `F`: renew, fall back to an agreed fee, or reject. A stated `final_not_before` is a floor (the later of stated and derived counts), and a restatement that moves the arrival window without restating it is rejected. Language-neutral vectors in `fixtures/restatement/`: the water-softener job (the same case as the Ohio slipped-closing vectors in booked-services-kit) at conversion and after a slipped closing (install moved to Tue 16 Mar, `F` Thu 18 Mar 12:00), including a slip announced after the hold already lapsed, which leaves no renewal. | `restatement.py` | #1198 |
 | No party gains from a record it alone controls: a no-show that pays the business needs a source the business does not control that could have attested and did not. Otherwise the commitment releases. | `evidence.py` | #1199 |
 | A withdrawal clock starts when the contract is concluded. After a late acceptance that is the business's reconfirmation, not the buyer's click. | `deadline.py` | #1165 |
 | One settlement function with fixed precedence (in-time withdrawal, provider late, arrival, admissible no-show) over four scenarios: in-time withdrawal, late withdrawal then no-show, provider late, venue with no withdrawal right. | `settle.py` | #1198 |
-| A provisional hold plus a USP waitlist never sells a date twice if the waitlist is offered only after the hold can no longer convert. Offering on a competing request (a ranked second hold) double-books in four steps. Checked over every interleaving. | `slot_model.py` | #1198 |
+| A provisional hold plus a waitlist from Wix's Universal Scheduling Protocol (USP) never sells a date twice if the waitlist is offered only after the hold can no longer convert. Offering on a competing request (a ranked second hold) double-books in four steps. Checked over every interleaving. | `slot_model.py` | #1198 |
 | Withdrawal deadlines are instants, not durations: US 16 CFR 429 counts Saturdays but not Sundays or federal holidays; EU periods roll past weekends and public holidays (Reg. 1182/71). | `deadline.py` | #1198 |
 
 ## Schema checks
@@ -44,11 +48,17 @@ Each test names the rules it checks with the conformance repo's marker, `@spec_a
 
 ## Live-server conformance suite (`conformance/`)
 
-A `local_services/` package for [Universal-Commerce-Protocol/conformance](https://github.com/Universal-Commerce-Protocol/conformance), in that repo's own style, as a patch against `8eae71b`: 41 tests over HTTP (holds, provisional holds and the waitlist, idempotency, 16-way concurrent booking, DST, quote to job, commitment terms, withdrawal deadlines, arrival and no-show, payment failure). It ships with a small in-memory reference stub and 20 deliberately broken copies of it, one per rule. Latest run (12 Dec 2026, 18:01 CET): stub 40 passed / 1 skipped; **20 of 20 faults caught**; a server without the capability skips all 41. See `conformance/README.md` and `conformance/results/RESULTS.md`. Builds on Wix's USP vectors 101–107, which it executes over HTTP.
+An unofficial `local_services/` package for [Universal-Commerce-Protocol/conformance](https://github.com/Universal-Commerce-Protocol/conformance), not submitted upstream, in that repo's own style, as a patch against `8eae71b`: 41 tests over HTTP (holds, provisional holds and the waitlist, idempotency, 16-way concurrent booking, DST, quote to job, commitment terms, withdrawal deadlines, arrival and no-show, payment failure). It ships with a small in-memory reference stub and 20 deliberately broken copies of it, one per rule. Latest run (12 Dec 2026, 18:01 CET): stub 40 passed / 1 skipped; **20 of 20 faults caught**; a server without the capability skips all 41. See `conformance/README.md` and `conformance/results/RESULTS.md`. Builds on Wix's USP vectors 101–107, which it executes over HTTP.
 
 ## Cross-checks (`cross-checks/`) and proposed diffs (`defects/`)
 
+`defects/` holds three proposed diffs, none submitted yet: AAppoint's attendance final state, the scope of USP 9.1.1 idempotency, and USP's withdrawal-waiver label.
+
 The same rules run against other people's public work, with scripts and outputs: Wix's `usp_check`, UCP's reference Business (run locally), AAppoint's published schema, Neighborhood Registry's public dataset, and UCP's merged policy schemas. `cross-checks/FINDINGS.md` lists every result. Nothing was sent to anyone's production endpoint beyond documented read-only GETs.
+
+## Status
+
+Fixtures, checks and a proposed catalog, all still drafts. The catalog rules are marked `PROPOSED`, and none of them is UCP specification text. Last test run, 17 Dec 2026: `python -m pytest -q` gives 75 passed.
 
 ## Not legal advice
 

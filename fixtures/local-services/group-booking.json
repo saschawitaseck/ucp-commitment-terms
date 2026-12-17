@@ -19,7 +19,7 @@
   },
   "withdrawal": {
    "rule": "eu-2011-83-art9",
-   "jurisdiction": "DE",
+   "jurisdiction": "FR",
    "tz": "Europe/Paris"
   },
   "payment": {
@@ -43,7 +43,7 @@
     "concluded_at": "2027-03-01T10:00:00+01:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE",
+     "jurisdiction": "FR",
      "tz": "Europe/Paris",
      "deadline": "2027-03-16T00:00:00+01:00"
     },
@@ -65,7 +65,7 @@
     "concluded_at": "2027-03-01T10:00:00+01:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE",
+     "jurisdiction": "FR",
      "tz": "Europe/Paris",
      "deadline": "2027-03-16T00:00:00+01:00"
     },
@@ -87,7 +87,7 @@
     "concluded_at": "2027-05-03T09:30:00+02:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE",
+     "jurisdiction": "FR",
      "tz": "Europe/Paris",
      "deadline": "2027-05-19T00:00:00+02:00"
     },
