@@ -85,7 +85,7 @@ class CommitmentTermsTest(LocalServicesIntegrationTestBase):
     s = self.scenario(
       kind="venue_date",
       starts=["2027-09-18T14:00:00+02:00"],
-      tz="Europe/Berlin",
+      tz="Europe/Paris",
       jurisdiction="DE",
       sale_context="distance",
       exemption="art16l",
@@ -165,13 +165,13 @@ class CommitmentTermsTest(LocalServicesIntegrationTestBase):
     "no-show still releases and no forfeit was ever emitted"
   )
   def test_withdrawal_after_no_show_still_releases(self) -> None:
-    """Ohio softener job, sold Thu 11 Feb, nobody home Fri 12 Feb."""
+    """Softener job, sold Thu 11 Feb, nobody home Fri 12 Feb."""
     self.at("2027-02-11T18:00:00-05:00")
     s = self.scenario(
       kind="appointment",
       starts=["2027-02-12T10:00:00-05:00"],
       tz="America/New_York",
-      jurisdiction="US-OH",
+      jurisdiction="US",
       sale_context="off_premises",
       policy={
         "declared_sources": [

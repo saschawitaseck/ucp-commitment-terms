@@ -1,0 +1,351 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Universal-Commerce-Protocol/.github/main/org-tools/requirements-extractor/schema/requirements-catalog-1.0.0.json",
+  "schema_version": "1.0.0",
+  "extractor_version": null,
+  "spec_version": "proposed",
+  "source_file": null,
+  "summary": {
+    "total": 9,
+    "must_count": 8,
+    "must_not_count": 1,
+    "shall_count": 0,
+    "shall_not_count": 0,
+    "should_count": 0,
+    "should_not_count": 0,
+    "may_count": 0,
+    "by_level": {
+      "MUST": 8,
+      "MUST NOT": 1
+    },
+    "by_actor": {
+      "BUSINESS": 9
+    },
+    "by_file": {
+      "fixtures/local-services/deposit-schedule.json": 8,
+      "fixtures/local-services/long-lead-hold.json": 1
+    },
+    "with_condition": 4,
+    "with_referenced_fields": 9,
+    "from_compound_split": 0,
+    "diagnostics": {}
+  },
+  "suite": {
+    "status": "PROPOSED",
+    "about": "Proposed deposit rules for UCP Local Services (charter #922). Not UCP specification text: no Local Services page or capability is published yet, so source points at the fixture each rule is checked against and capabilities is empty. Written by hand, not by the extractor.",
+    "ids": "assigned by hand; the coverage test pins each to its wording by text_digest"
+  },
+  "requirements": [
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0001",
+      "text_digest": "b1ae77b150",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "The instalments in a booking's `payment.schedules` **MUST** add up to the booking's `price`.",
+      "normalized": "the instalments in a booking's payment.schedules must add up to the booking's price",
+      "condition": null,
+      "referenced_fields": [
+        "payment.schedules",
+        "price"
+      ],
+      "compound_parent": null,
+      "document_order": 1,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 2,
+        "end_line": 2,
+        "section": "deposit-schedule.json",
+        "block_type": "fixture_about",
+        "page": null,
+        "anchor": null
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0002",
+      "text_digest": "1c993f192f",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "The last instalment in a booking's `payment.schedules` **MUST** be due before the booking's `starts_at`.",
+      "normalized": "the last instalment in a booking's payment.schedules must be due before the booking's starts_at",
+      "condition": null,
+      "referenced_fields": [
+        "payment.schedules",
+        "starts_at"
+      ],
+      "compound_parent": null,
+      "document_order": 2,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 2,
+        "end_line": 2,
+        "section": "deposit-schedule.json",
+        "block_type": "fixture_about",
+        "page": null,
+        "anchor": null
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0003",
+      "text_digest": "77406102db",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "Each instalment **MUST** validate as a UCP `payment_schedule`, with `type` `immediate` for the deposit and `deferred` for the rest.",
+      "normalized": "each instalment must validate as a ucp payment_schedule, with type immediate for the deposit and deferred for the rest",
+      "condition": null,
+      "referenced_fields": [
+        "payment_schedule",
+        "type"
+      ],
+      "compound_parent": null,
+      "document_order": 3,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 2,
+        "end_line": 2,
+        "section": "deposit-schedule.json",
+        "block_type": "fixture_about",
+        "page": null,
+        "anchor": null
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0004",
+      "text_digest": "a7534051fc",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "When an instalment carries a `due_rule`, its `due_at` **MUST** equal the booking's `starts_at` minus the rule's lead time.",
+      "normalized": "when an instalment carries a due_rule, its due_at must equal the booking's starts_at minus the rule's lead time",
+      "condition": "When an instalment carries a `due_rule`",
+      "referenced_fields": [
+        "due_rule",
+        "due_at",
+        "starts_at"
+      ],
+      "compound_parent": null,
+      "document_order": 4,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 80,
+        "end_line": 81,
+        "section": "deposit-schedule.json > instalments_that_follow_the_event",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "instalments_that_follow_the_event"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0005",
+      "text_digest": "18b6ead025",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "When the event moves, the business **MUST** restate `final_not_before` from the new `starts_at`.",
+      "normalized": "when the event moves, the business must restate final_not_before from the new starts_at",
+      "condition": "When the event moves",
+      "referenced_fields": [
+        "final_not_before",
+        "starts_at"
+      ],
+      "compound_parent": null,
+      "document_order": 5,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 9,
+        "end_line": 10,
+        "section": "deposit-schedule.json > fixed_dates_the_event_moves_earlier",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "fixed_dates_the_event_moves_earlier"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0006",
+      "text_digest": "9094c863f9",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "After a restatement, the business **MUST** report every unpaid instalment due at or after `final_not_before` as not covered by the commitment.",
+      "normalized": "after a restatement, the business must report every unpaid instalment due at or after final_not_before as not covered by the commitment",
+      "condition": "After a restatement",
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 6,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 9,
+        "end_line": 10,
+        "section": "deposit-schedule.json > fixed_dates_the_event_moves_earlier",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "fixed_dates_the_event_moves_earlier"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0007",
+      "text_digest": "9b5acc71bb",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "When an instalment follows the event and the event moves earlier, the business **MUST** report the instalment as past due if its new `due_at` is before the moment of the move.",
+      "normalized": "when an instalment follows the event and the event moves earlier, the business must report the instalment as past due if its new due_at is before the moment of the move",
+      "condition": "When an instalment follows the event and the event moves earlier",
+      "referenced_fields": [
+        "due_at"
+      ],
+      "compound_parent": null,
+      "document_order": 7,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 80,
+        "end_line": 81,
+        "section": "deposit-schedule.json > instalments_that_follow_the_event",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "instalments_that_follow_the_event"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0008",
+      "text_digest": "a85da6e444",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST NOT",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "A business **MUST NOT** move an event earlier than its instalment schedule allows: with fixed due dates, no unpaid instalment may be due at or after the new `final_not_before`; with due dates that follow the event, none may be due before the moment of the move.",
+      "normalized": "a business must not move an event earlier than its instalment schedule allows: with fixed due dates, no unpaid instalment may be due at or after the new final_not_before; with due dates that follow the event, none may be due before the moment of the move",
+      "condition": null,
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 8,
+      "source": {
+        "file": "fixtures/local-services/deposit-schedule.json",
+        "start_line": 80,
+        "end_line": 81,
+        "section": "deposit-schedule.json > instalments_that_follow_the_event",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "instalments_that_follow_the_event"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-DEPOSIT-0009",
+      "text_digest": "0ca26b0ff1",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "A captured deposit **MUST** count as backing the booking through `final_not_before`, since it cannot lapse.",
+      "normalized": "a captured deposit must count as backing the booking through final_not_before, since it cannot lapse",
+      "condition": null,
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 9,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 5,
+        "end_line": 6,
+        "section": "long-lead-hold.json > vineyard_hold_120_days",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "vineyard_hold_120_days"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    }
+  ]
+}

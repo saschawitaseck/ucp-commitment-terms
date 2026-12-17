@@ -39,7 +39,7 @@ def main():
     c.post("/testing/clock", json={"set": "2027-02-01T09:00:00-05:00"})
     s = c.post("/testing/scenario", json={
       "kind": "appointment", "starts": ["2027-02-23T10:00:00-05:00"],
-      "tz": "America/New_York", "jurisdiction": "US-OH",
+      "tz": "America/New_York", "jurisdiction": "US",
       "sale_context": "off_premises",
       "policy": {"declared_sources": [
         {"type": "business_staff", "party": "business"},

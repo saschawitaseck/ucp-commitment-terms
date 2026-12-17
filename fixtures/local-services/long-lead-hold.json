@@ -1,8 +1,8 @@
 {
- "_about": "Dates held months ahead, for venues in two countries. A hold has its own expiry, separate from F, and it is converted into a booking on a day the buyer chooses. 'instrument' names are this repository's (finality.AUTH_VALIDITY_DAYS). Fake venues; `.example` domains. Not legal advice: the Lisbon case assumes Directive 2011/83/EU Art. 9 applies to the service.",
+ "_about": "Dates held months ahead, for venues in two countries. A hold has its own expiry, separate from F, and it is converted into a booking on a day the buyer chooses. 'instrument' names are this repository's (finality.AUTH_VALIDITY_DAYS). Fake venues; `.example` domains. Not legal advice: the venue case assumes Directive 2011/83/EU Art. 9 applies to the service.",
  "cases": [
   {
-   "name": "melbourne_vineyard_hold_120_days",
+   "name": "vineyard_hold_120_days",
    "result": "The hold runs 120 days but the card authorization taken with it backs only the first 30, so 90 days of the hold have nothing behind them. Converting on the last day does not fix that: no authorization window reaches F, which is more than 185 days after the longest one lapses. At conversion the terms need a captured deposit (nothing to lapse), an agreed-fee fallback or a renewal clause.",
    "hold": {
     "created_at": "2026-12-15T11:00:00+11:00",
@@ -57,8 +57,8 @@
    }
   },
   {
-   "name": "lisbon_hold_until_four_days_before_the_event",
-   "result": "F is not a property of the hold. The withdrawal period starts when the buyer converts, so the same hold gives an F between Tue 28 Sep 17:00 (converted on or before Mon 13 Sep) and Thu 7 Oct 00:00 (converted on the last day). One day later moves F by two days when the 14th day is Tue 5 Oct, a Portuguese public holiday. A hold that must leave F alone has to expire by 12 days before the event.",
+   "name": "venue_hold_until_four_days_before_the_event",
+   "result": "F is not a property of the hold. The withdrawal period starts when the buyer converts, so the same hold gives an F between Tue 28 Sep 17:00 (converted on or before Mon 13 Sep) and Thu 7 Oct 00:00 (converted on the last day). One day later moves F by two days when the 14th day is Tue 5 Oct, a public holiday where the venue is. A hold that must leave F alone has to expire by 12 days before the event.",
    "hold": {
     "created_at": "2026-12-18T10:00:00+00:00",
     "expires_at": "2027-09-21T12:00:00+01:00"

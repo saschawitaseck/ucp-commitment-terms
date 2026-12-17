@@ -1,8 +1,8 @@
 {
-  "id": "us-oh-429-presidents-day",
+  "id": "us-429-presidents-day",
   "law": "16 CFR 429.1(a); 429.0(f) business day; 5 U.S.C. 6103 (Washington's Birthday, third Monday of February)",
   "scenario": {
-    "jurisdiction": "US-OH",
+    "jurisdiction": "US",
     "sale_context": "off_premises",
     "tz": "America/New_York",
     "buyer_tz": "America/New_York"

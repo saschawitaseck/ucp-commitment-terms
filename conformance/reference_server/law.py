@@ -11,8 +11,7 @@ from zoneinfo import ZoneInfo
 
 # Public holidays the stub knows. A real business uses its own calendar.
 HOLIDAYS = {
-  # Germany, nationwide (Weihnachten, Neujahr) and Austria (Neujahr,
-  # Heilige Drei Könige) around the fixture dates.
+  # DE and AT public holidays around the fixture dates.
   "DE": {date(2026, 12, 25), date(2026, 12, 26), date(2027, 1, 1)},
   "AT": {
     date(2026, 12, 25),

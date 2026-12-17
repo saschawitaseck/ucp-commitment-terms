@@ -87,9 +87,9 @@ def test_us_429_skips_sunday_and_washingtons_birthday():
     assert us_429_deadline(date(2027, 2, 11), set(), "America/New_York").day == 16   # holiday-blind: a day early
 
 
-def test_eu_14_days_rolls_past_easter_monday_in_thuringia():
-    th = set(holidays.Germany(subdiv="TH", years=2027))
-    assert eu_14_day_deadline(date(2027, 3, 13), th, "Europe/Berlin").isoformat() == "2027-03-31T00:00:00+02:00"
+def test_eu_14_days_rolls_past_easter_monday():
+    de = set(holidays.Germany(years=2027))
+    assert eu_14_day_deadline(date(2027, 3, 13), de, "Europe/Paris").isoformat() == "2027-03-31T00:00:00+02:00"
 
 
 @pytest.mark.parametrize("path", sorted((FX / "conclusion").glob("*.json")), ids=lambda p: p.stem)
@@ -102,8 +102,8 @@ def test_withdrawal_clock_starts_at_conclusion(path):
 
 def test_late_acceptance_shortens_the_right_if_clocked_from_the_click():
     at = set(holidays.Austria(years=2027))
-    wrong = eu_14_day_deadline(date(2027, 1, 6), at, "Europe/Vienna")
-    right = eu_14_day_deadline(date(2027, 1, 11), at, "Europe/Vienna")
+    wrong = eu_14_day_deadline(date(2027, 1, 6), at, "Europe/Paris")
+    right = eu_14_day_deadline(date(2027, 1, 11), at, "Europe/Paris")
     assert (wrong.isoformat(), right.isoformat()) == ("2027-01-21T00:00:00+01:00", "2027-01-26T00:00:00+01:00")
 
 

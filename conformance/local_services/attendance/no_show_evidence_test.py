@@ -42,7 +42,7 @@ class NoShowEvidenceTest(LocalServicesIntegrationTestBase):
       kind="appointment",
       starts=[STARTS],
       tz="America/New_York",
-      jurisdiction="US-OH",
+      jurisdiction="US",
       sale_context="on_premises",
       policy={"declared_sources": sources},
     )

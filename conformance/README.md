@@ -12,7 +12,7 @@ server per rule.
 | `local_services/` | The package the patch adds, for reading on GitHub (apply the patch to a `conformance` checkout to run it) |
 | `reference_server/` | FastAPI in-memory stub (`server.py`), law helpers (`law.py`), and 20 faults selected with `FAULT=` |
 | `run_matrix.py` | Runs the suite against the clean stub, then once per fault; writes `results/` |
-| `results/RESULTS.md` | Latest matrix (Mon 7 Dec 2026, 13:02 CET): **clean 40 passed / 1 skipped / 0 failed; 20 of 20 faults caught**; a server without the capability: 41 skipped, 0 failed |
+| `results/RESULTS.md` | Latest matrix (Sat 12 Dec 2026, 18:01 CET): **clean 40 passed / 1 skipped / 0 failed; 20 of 20 faults caught**; a server without the capability: 41 skipped, 0 failed |
 | `../cross-checks/` | The same rules run against other people's public work (see `FINDINGS.md`) |
 
 ## Run it

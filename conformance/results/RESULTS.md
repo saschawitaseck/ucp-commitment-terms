@@ -1,8 +1,8 @@
 # Local services booking suite: results
 
-Run Mon 07 Dec 2026, 13:39 CET. Reference stub, then the stub with one deliberate fault at a time.
+Run Sat 12 Dec 2026, 18:01 CET. Reference stub, then the stub with one deliberate fault at a time.
 
-**Clean stub:** 40 passed, 0 failed, 1 skipped (9.7 s).
+**Clean stub:** 40 passed, 0 failed, 1 skipped (9.6 s).
 
 - `[race] 16 concurrent requests: 1 booked, 15 slot_unavailable`
 - `[interleavings] schedules replayed: 19, complete schedules: 10`
@@ -27,7 +27,7 @@ Run Mon 07 Dec 2026, 13:39 CET. Reference stub, then the stub with one deliberat
 | `race_check_then_write` | checks availability and writes the booking without holding a lock in between | `DoubleBookingTest.test_concurrent_bookings_one_slot` | AssertionError: 16 != 1 : 16 of 16 booked |
 | `start_before_deadline` | starts work before the withdrawal deadline without an express request | `QuoteToJobTest.test_job_before_the_deadline_needs_an_express_request` | AssertionError: the job starts before the withdrawal deadline but the checkout is ready without an express request: |
 | `terms_not_frozen` | reads commitment terms live from current policy | `CommitmentTermsTest.test_terms_are_frozen_at_conversion` | AssertionError: {'forfeit': {'amount': 500000, 'currency': 'EUR'}, 'recipient': 'https://stub-business.example/.well-known/ucp'} != {'forfeit': {'amount': 250000, 'currency': 'EUR'}, 'recipient': 'https://stub-business.example/.well-known/ucp'} |
-| `utc_midnight_deadline` | states withdrawal deadlines at UTC midnight | `CommitmentTermsTest.test_withdrawal_after_no_show_still_releases`<br>`QuoteToJobTest.test_withdrawal_clock_starts_at_reconfirmation`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_eu-de-christmas-rollover`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-oh-429-across-dst`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-oh-429-presidents-day` | AssertionError: Lists differ: [{'booking_id': 'bkg_00035', 'type': 'comm[171 chars]ub'}] != [] |
+| `utc_midnight_deadline` | states withdrawal deadlines at UTC midnight | `CommitmentTermsTest.test_withdrawal_after_no_show_still_releases`<br>`QuoteToJobTest.test_withdrawal_clock_starts_at_reconfirmation`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_eu-de-christmas-rollover`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-429-across-dst`<br>`WithdrawalDeadlineTest.test_deadline_matches_fixture_us-429-presidents-day` | AssertionError: Lists differ: [{'booking_id': 'bkg_00035', 'type': 'comm[171 chars]ub'}] != [] |
 | `wallclock_dst` | generates and compares slots on local wall-clock labels | `DaylightSavingTest.test_overlap_is_decided_on_instants_eu_spring_forward`<br>`DaylightSavingTest.test_overlap_is_decided_on_instants_us_fall_back_103`<br>`DaylightSavingTest.test_overlap_is_decided_on_instants_us_spring_forward_103`<br>`DaylightSavingTest.test_slots_are_instants_eu_spring_forward`<br>`DaylightSavingTest.test_slots_are_instants_us_fall_back_103`<br>`DaylightSavingTest.test_slots_are_instants_us_spring_forward_103` | AssertionError: [] is not true : no slot 2027-03-28T01:30:00+01:00..2027-03-28T04:00:00+02:00 (vector 103) among: 2027-03-28T00:00:00+01:00, 2027-03-28T00:30:00+01:00, 2027-03-28T01:00:00+01:00, 2027-03-28T01:30:00+01:00, 2027-03-28T02:00:00+01:00, 2027-03-28T02:30:00+01:00, 2027-03-28T03:00:00+02:0 |
 
 **20 of 20 faults caught.**

@@ -1,5 +1,5 @@
 {
- "_about": "A concert hall in Osaka sold on four instalments (JPY has no minor unit, so amounts are whole yen): 30% at booking, 30%, 20%, and a 20% balance 30 days before the event. Then the event moves earlier, restated on Wed 10 Mar 2027. `due_rule` is a placeholder for an instalment that follows the event: it is due that long before `starts_at`.",
+ "_about": "A concert hall sold on four instalments (JPY has no minor unit, so amounts are whole yen): 30% at booking, 30%, 20%, and a 20% balance 30 days before the event. Then the event moves earlier, restated on Wed 10 Mar 2027. `due_rule` is a placeholder for an instalment that follows the event: it is due that long before `starts_at`.",
  "move": {
   "new_starts_at": "2027-05-15T17:00:00+09:00",
   "made_at": "2027-03-10T10:00:00+09:00"
@@ -9,7 +9,7 @@
    "name": "fixed_dates_the_event_moves_earlier",
    "result": "F is restated from Tue 21 Sep to Tue 18 May, and both unpaid instalments (40% of the price, 720,000 yen) now fall after it. By then the booking has settled (released, or forfeited and final), so nothing covers them.",
    "booking": {
-    "booking_id": "bk_osaka",
+    "booking_id": "bk_concert_hall",
     "concluded_at": "2026-12-18T10:00:00+09:00",
     "price": {
      "amount": 1800000,
@@ -80,7 +80,7 @@
    "name": "instalments_that_follow_the_event",
    "result": "Tying the instalments to the event removes the dangling ones, but the 90-day instalment is now due on Sun 14 Feb, nearly 24 days before the move was made. Either way an earlier move needs a rule for what is already due.",
    "booking": {
-    "booking_id": "bk_osaka",
+    "booking_id": "bk_concert_hall",
     "concluded_at": "2026-12-18T10:00:00+09:00",
     "price": {
      "amount": 1800000,

@@ -1,8 +1,8 @@
 {
-  "id": "us-oh-429-across-dst",
+  "id": "us-429-across-dst",
   "law": "16 CFR 429.1(a); 429.0(f)",
   "scenario": {
-    "jurisdiction": "US-OH",
+    "jurisdiction": "US",
     "sale_context": "off_premises",
     "tz": "America/New_York",
     "buyer_tz": "America/New_York"

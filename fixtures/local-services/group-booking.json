@@ -1,5 +1,5 @@
 {
- "_about": "A one-day workshop in Hamburg: 8 seats and a projector hire booked on Mon 1 Mar 2027, 4 more seats added on Mon 3 May, five days before the event (Sat 8 May). Each line is concluded when it is added, so each has its own withdrawal deadline; the booking's card authorization was renewed at the add-on. Seat prices are per line, in euro cents. Whether a given rental or seat block is outside Art. 16(l) of Directive 2011/83/EU is a legal question this fixture does not answer: it assumes the 14-day right applies to every line. Not legal advice.",
+ "_about": "A one-day workshop: 8 seats and a projector hire booked on Mon 1 Mar 2027, 4 more seats added on Mon 3 May, five days before the event (Sat 8 May). Each line is concluded when it is added, so each has its own withdrawal deadline; the booking's card authorization was renewed at the add-on. Seat prices are per line, in euro cents. Whether a given rental or seat block is outside Art. 16(l) of Directive 2011/83/EU is a legal question this fixture does not answer: it assumes the 14-day right applies to every line. Not legal advice.",
  "booking": {
   "booking_id": "bk_hh",
   "business_profile": "https://workshop.example/.well-known/ucp",
@@ -15,12 +15,12 @@
     "closes_after": "PT30M"
    },
    "contest_window": "P2D",
-   "tz": "Europe/Berlin"
+   "tz": "Europe/Paris"
   },
   "withdrawal": {
    "rule": "eu-2011-83-art9",
-   "jurisdiction": "DE-HH",
-   "tz": "Europe/Berlin"
+   "jurisdiction": "DE",
+   "tz": "Europe/Paris"
   },
   "payment": {
    "instrument": {
@@ -43,8 +43,8 @@
     "concluded_at": "2027-03-01T10:00:00+01:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE-HH",
-     "tz": "Europe/Berlin",
+     "jurisdiction": "DE",
+     "tz": "Europe/Paris",
      "deadline": "2027-03-16T00:00:00+01:00"
     },
     "no_show": {
@@ -65,8 +65,8 @@
     "concluded_at": "2027-03-01T10:00:00+01:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE-HH",
-     "tz": "Europe/Berlin",
+     "jurisdiction": "DE",
+     "tz": "Europe/Paris",
      "deadline": "2027-03-16T00:00:00+01:00"
     },
     "no_show": {
@@ -87,8 +87,8 @@
     "concluded_at": "2027-05-03T09:30:00+02:00",
     "withdrawal": {
      "rule": "eu-2011-83-art9",
-     "jurisdiction": "DE-HH",
-     "tz": "Europe/Berlin",
+     "jurisdiction": "DE",
+     "tz": "Europe/Paris",
      "deadline": "2027-05-19T00:00:00+02:00"
     },
     "no_show": {

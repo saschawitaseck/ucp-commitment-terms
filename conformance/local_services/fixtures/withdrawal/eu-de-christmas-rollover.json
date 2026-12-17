@@ -4,8 +4,8 @@
   "scenario": {
     "jurisdiction": "DE",
     "sale_context": "distance",
-    "tz": "Europe/Berlin",
-    "buyer_tz": "Europe/Berlin"
+    "tz": "Europe/Paris",
+    "buyer_tz": "Europe/Paris"
   },
   "concluded_at": "2026-12-11T15:00:00+01:00",
   "expect_withdrawal_deadline": "2026-12-29T00:00:00+01:00",

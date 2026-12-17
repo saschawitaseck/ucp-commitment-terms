@@ -1,6 +1,6 @@
 {
   "description": "Late acceptance (accepted_pending_reconfirmation): the buyer's click is a new offer; the contract is concluded when the business reconfirms, so the 14 days run from 11 Jan, not 6 Jan.",
-  "tz": "Europe/Vienna",
+  "tz": "Europe/Paris",
   "valid_until": "2027-01-04T00:00:00+01:00",
   "accepted_at": "2027-01-06T19:12:00+01:00",
   "reconfirmed_at": "2027-01-11T08:30:00+01:00",

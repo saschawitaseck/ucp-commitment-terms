@@ -30,20 +30,20 @@ def f(label, rec):
 
 
 hold = load("long-lead-hold.json")["cases"]
-f("melbourne, converted on the last day", hold[0]["booking"])
+f("vineyard, converted on the last day", hold[0]["booking"])
 for d in hold[1]["expect"]["final_not_before_by_conversion_day"]:
-    f(f"lisbon, converted {d}", ours.converted_on(hold[1]["booking"], date.fromisoformat(d)))
-osaka, move = load("deposit-schedule.json"), load("deposit-schedule.json")["move"]
-b = osaka["cases"][0]["booking"]
-f("osaka", b)
-f("osaka, moved earlier", ours.move_event(b, move["new_starts_at"], move["made_at"]))
+    f(f"venue, converted {d}", ours.converted_on(hold[1]["booking"], date.fromisoformat(d)))
+hall, move = load("deposit-schedule.json"), load("deposit-schedule.json")["move"]
+b = hall["cases"][0]["booking"]
+f("concert hall", b)
+f("concert hall, moved earlier", ours.move_event(b, move["new_starts_at"], move["made_at"]))
 group = load("group-booking.json")["booking"]
 for ln in group["lines"]:
-    f(f"hamburg, line {ln['line_id']}", ours.line_record(group, ln))
+    f(f"workshop, line {ln['line_id']}", ours.line_record(group, ln))
     w = ln["withdrawal"]
     a = ours.eu_withdrawal_deadline(ln["concluded_at"], w["jurisdiction"], w["tz"])
     k = kit.withdrawal_end(w["rule"], kit.instant(ln["concluded_at"]), w["jurisdiction"], w["tz"])
-    rows.append((f"hamburg, withdrawal deadline of {ln['line_id']}", a.isoformat(), k.isoformat(), a == k))
+    rows.append((f"workshop, withdrawal deadline of {ln['line_id']}", a.isoformat(), k.isoformat(), a == k))
 for label, a, k, same in rows:
     print(("same  " if same else "DIFFER"), label, a, *([] if same else [k]))
 print(f"{sum(r[3] for r in rows)} of {len(rows)} agree")

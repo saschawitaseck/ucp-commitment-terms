@@ -8,7 +8,7 @@ import pytest
 from ucp_commitment.finality import earliest_finality
 from ucp_commitment.restatement import check_history
 
-VECTORS = json.loads((Path(__file__).resolve().parents[1] / "fixtures/restatement/ohio-slipped-closing.json").read_text())
+VECTORS = json.loads((Path(__file__).resolve().parents[1] / "fixtures/restatement/softener-slipped-closing.json").read_text())
 
 
 @pytest.mark.parametrize("case", VECTORS["cases"], ids=lambda c: c["name"])

@@ -48,7 +48,7 @@ def f_of(rec: dict) -> datetime:
 
 # --- withdrawal deadlines ----------------------------------------------------
 def public_holidays(jurisdiction: str, years) -> set[date]:
-    """`jurisdiction` is an ISO 3166 code with an optional subdivision: `PT`, `DE-HH`."""
+    """`jurisdiction` is an ISO 3166 country code (`PT`, `DE`), optionally followed by `-` and a subdivision code."""
     country, _, sub = jurisdiction.partition("-")
     return set(holidays.country_holidays(country, subdiv=sub or None, years=list(years)))
 
@@ -137,8 +137,10 @@ def earliest_start_anchored(rec: dict, made_at: str) -> datetime:
 
 
 def earliest_start_fixed(rec: dict) -> datetime:
-    """With fixed dates: the earliest start that leaves every unpaid instalment before F
-    (F stays `starts_at` plus the same window and contest window)."""
+    """With fixed dates: the boundary start, where the last unpaid instalment falls due
+    exactly at F. An instalment due at F counts as after F, so this start is refused
+    and any later one leaves every unpaid instalment before F (F stays `starts_at`
+    plus the same window and contest window)."""
     last = max(dt(s["due_at"]) for s in rec["payment"]["schedules"] if not s.get("paid_at"))
     return last - (f_of(rec) - dt(rec["timing"]["starts_at"]))
 

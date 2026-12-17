@@ -2,7 +2,7 @@
   "id": "us-on-premises-no-federal-right",
   "law": "16 CFR 429.0(a): the rule covers sales at a place other than the seller's place of business",
   "scenario": {
-    "jurisdiction": "US-OH",
+    "jurisdiction": "US",
     "sale_context": "on_premises",
     "tz": "America/New_York",
     "buyer_tz": "America/New_York"

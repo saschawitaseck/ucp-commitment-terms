@@ -1,0 +1,209 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Universal-Commerce-Protocol/.github/main/org-tools/requirements-extractor/schema/requirements-catalog-1.0.0.json",
+  "schema_version": "1.0.0",
+  "extractor_version": null,
+  "spec_version": "proposed",
+  "source_file": null,
+  "summary": {
+    "total": 5,
+    "must_count": 3,
+    "must_not_count": 1,
+    "shall_count": 0,
+    "shall_not_count": 0,
+    "should_count": 1,
+    "should_not_count": 0,
+    "may_count": 0,
+    "by_level": {
+      "MUST": 3,
+      "MUST NOT": 1,
+      "SHOULD": 1
+    },
+    "by_actor": {
+      "BUSINESS": 5
+    },
+    "by_file": {
+      "fixtures/local-services/long-lead-hold.json": 5
+    },
+    "with_condition": 4,
+    "with_referenced_fields": 5,
+    "from_compound_split": 0,
+    "diagnostics": {}
+  },
+  "suite": {
+    "status": "PROPOSED",
+    "about": "Proposed hold rules for UCP Local Services (charter #922). Not UCP specification text: no Local Services page or capability is published yet, so source points at the fixture each rule is checked against and capabilities is empty. Written by hand, not by the extractor.",
+    "ids": "assigned by hand; the coverage test pins each to its wording by text_digest"
+  },
+  "requirements": [
+    {
+      "id": "REQ-SERVICES-HOLD-0001",
+      "text_digest": "447f274239",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "A business **MUST** reject a date hold that runs past the expiry of the payment authorization taken with it, unless the hold's terms carry `on_instrument_lapse`.",
+      "normalized": "a business must reject a date hold that runs past the expiry of the payment authorization taken with it, unless the hold's terms carry on_instrument_lapse",
+      "condition": "unless the hold's terms carry `on_instrument_lapse`",
+      "referenced_fields": [
+        "on_instrument_lapse"
+      ],
+      "compound_parent": null,
+      "document_order": 1,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 5,
+        "end_line": 6,
+        "section": "long-lead-hold.json > vineyard_hold_120_days",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "vineyard_hold_120_days"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-HOLD-0002",
+      "text_digest": "67c04589ad",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "When a date hold outlives its payment authorization and its terms carry `on_instrument_lapse`, the business **MUST** apply the one outcome that clause names: an agreed fee replaces the authorization, or, if no fee is named, a renewed authorization is due no later than the current one's expiry.",
+      "normalized": "when a date hold outlives its payment authorization and its terms carry on_instrument_lapse, the business must apply the one outcome that clause names: an agreed fee replaces the authorization, or, if no fee is named, a renewed authorization is due no later than the current one's expiry",
+      "condition": "When a date hold outlives its payment authorization and its terms carry `on_instrument_lapse`",
+      "referenced_fields": [
+        "on_instrument_lapse"
+      ],
+      "compound_parent": null,
+      "document_order": 2,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 5,
+        "end_line": 6,
+        "section": "long-lead-hold.json > vineyard_hold_120_days",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "vineyard_hold_120_days"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-HOLD-0003",
+      "text_digest": "d58180a4ba",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST NOT",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "When a date hold converts into a booking, the business **MUST NOT** accept a payment authorization that expires before `final_not_before` as the booking's only backing.",
+      "normalized": "when a date hold converts into a booking, the business must not accept a payment authorization that expires before final_not_before as the booking's only backing",
+      "condition": "When a date hold converts into a booking",
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 3,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 5,
+        "end_line": 6,
+        "section": "long-lead-hold.json > vineyard_hold_120_days",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "vineyard_hold_120_days"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-HOLD-0004",
+      "text_digest": "1a39a80513",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "MUST",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "A business **MUST** compute `final_not_before` from the moment a date hold converts, not from the moment the hold was placed.",
+      "normalized": "a business must compute final_not_before from the moment a date hold converts, not from the moment the hold was placed",
+      "condition": null,
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 4,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 60,
+        "end_line": 61,
+        "section": "long-lead-hold.json > venue_hold_until_four_days_before_the_event",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "venue_hold_until_four_days_before_the_event"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    },
+    {
+      "id": "REQ-SERVICES-HOLD-0005",
+      "text_digest": "f1f204ed5d",
+      "scope": "capability",
+      "capabilities": [],
+      "level": "SHOULD",
+      "target_actor": "BUSINESS",
+      "actor_confidence": 1.0,
+      "clause": "A business that wants `final_not_before` to be known when a date hold is placed **SHOULD** let the hold expire by the last day on which converting still leaves the withdrawal deadline at or before the close of the arrival window plus the contest window.",
+      "normalized": "a business that wants final_not_before to be known when a date hold is placed should let the hold expire by the last day on which converting still leaves the withdrawal deadline at or before the close of the arrival window plus the contest window",
+      "condition": "that wants `final_not_before` to be known when a date hold is placed",
+      "referenced_fields": [
+        "final_not_before"
+      ],
+      "compound_parent": null,
+      "document_order": 5,
+      "source": {
+        "file": "fixtures/local-services/long-lead-hold.json",
+        "start_line": 60,
+        "end_line": 61,
+        "section": "long-lead-hold.json > venue_hold_until_four_days_before_the_event",
+        "block_type": "fixture_case",
+        "page": null,
+        "anchor": "venue_hold_until_four_days_before_the_event"
+      },
+      "suite": {
+        "status": "PROPOSED",
+        "transport": "core",
+        "testable": true,
+        "testable_reason": "checked offline against the fixture in source.file",
+        "since": null,
+        "releases": []
+      }
+    }
+  ]
+}

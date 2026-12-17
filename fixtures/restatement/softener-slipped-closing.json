@@ -1,5 +1,5 @@
 {
- "_about": "Ohio water-softener job from #1198: sold Thu 11 Feb 2027 15:00 at the kitchen table, install Tue 23 Feb 08:00 with a 4-hour arrival window and a 2-day contest window, FTC cooling-off to the end of Tue 16 Feb. Slipped closing: the customer's home closing slips and the install moves three weeks to Tue 16 Mar (after the US switch to daylight time on Sun 14 Mar, hence -04:00). Each case lists the versions of the terms in order (conversion first, then restatements), the instrument, and the expected result of the check at each version. 'instrument' and 'on_instrument_lapse' are placeholder names, not proposed UCP fields.",
+ "_about": "Water-softener job from #1198: sold Thu 11 Feb 2027 15:00 at the kitchen table, install Tue 23 Feb 08:00 with a 4-hour arrival window and a 2-day contest window, FTC cooling-off to the end of Tue 16 Feb. Slipped closing: the customer's home closing slips and the install moves three weeks to Tue 16 Mar (after the US switch to daylight time on Sun 14 Mar, hence -04:00). Each case lists the versions of the terms in order (conversion first, then restatements), the instrument, and the expected result of the check at each version. 'instrument' and 'on_instrument_lapse' are placeholder names, not proposed UCP fields.",
  "cases": [
   {
    "name": "conversion_mastercard_preauth_covers",

@@ -64,7 +64,7 @@ index 0000000..5508422
 +"""Arrival and no-show evidence tests."""
 diff --git a/local_services/attendance/no_show_evidence_test.py b/local_services/attendance/no_show_evidence_test.py
 new file mode 100644
-index 0000000..e40aabe
+index 0000000..43e3ad4
 --- /dev/null
 +++ b/local_services/attendance/no_show_evidence_test.py
 @@ -0,0 +1,129 @@
@@ -112,7 +112,7 @@ index 0000000..e40aabe
 +      kind="appointment",
 +      starts=[STARTS],
 +      tz="America/New_York",
-+      jurisdiction="US-OH",
++      jurisdiction="US",
 +      sale_context="on_premises",
 +      policy={"declared_sources": sources},
 +    )
@@ -493,7 +493,7 @@ index 0000000..d3ad2c8
 +"""Commitment terms tests."""
 diff --git a/local_services/commitment/commitment_terms_test.py b/local_services/commitment/commitment_terms_test.py
 new file mode 100644
-index 0000000..05917f8
+index 0000000..0a752ab
 --- /dev/null
 +++ b/local_services/commitment/commitment_terms_test.py
 @@ -0,0 +1,222 @@
@@ -584,7 +584,7 @@ index 0000000..05917f8
 +    s = self.scenario(
 +      kind="venue_date",
 +      starts=["2027-09-18T14:00:00+02:00"],
-+      tz="Europe/Berlin",
++      tz="Europe/Paris",
 +      jurisdiction="DE",
 +      sale_context="distance",
 +      exemption="art16l",
@@ -664,13 +664,13 @@ index 0000000..05917f8
 +    "no-show still releases and no forfeit was ever emitted"
 +  )
 +  def test_withdrawal_after_no_show_still_releases(self) -> None:
-+    """Ohio softener job, sold Thu 11 Feb, nobody home Fri 12 Feb."""
++    """Softener job, sold Thu 11 Feb, nobody home Fri 12 Feb."""
 +    self.at("2027-02-11T18:00:00-05:00")
 +    s = self.scenario(
 +      kind="appointment",
 +      starts=["2027-02-12T10:00:00-05:00"],
 +      tz="America/New_York",
-+      jurisdiction="US-OH",
++      jurisdiction="US",
 +      sale_context="off_premises",
 +      policy={
 +        "declared_sources": [
@@ -894,7 +894,7 @@ index 0000000..eea8517
 +}
 diff --git a/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json b/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json
 new file mode 100644
-index 0000000..adfbe15
+index 0000000..8b0479d
 --- /dev/null
 +++ b/local_services/fixtures/withdrawal/de-venue-dated-leisure-exempt.json
 @@ -0,0 +1,21 @@
@@ -905,8 +905,8 @@ index 0000000..adfbe15
 +    "jurisdiction": "DE",
 +    "sale_context": "distance",
 +    "exemption": "art16l",
-+    "tz": "Europe/Berlin",
-+    "buyer_tz": "Europe/Berlin"
++    "tz": "Europe/Paris",
++    "buyer_tz": "Europe/Paris"
 +  },
 +  "concluded_at": "2026-12-11T15:00:00+01:00",
 +  "expect_withdrawal_deadline": null,
@@ -921,7 +921,7 @@ index 0000000..adfbe15
 +}
 diff --git a/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json b/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json
 new file mode 100644
-index 0000000..c56c449
+index 0000000..37383cd
 --- /dev/null
 +++ b/local_services/fixtures/withdrawal/eu-de-christmas-rollover.json
 @@ -0,0 +1,25 @@
@@ -931,8 +931,8 @@ index 0000000..c56c449
 +  "scenario": {
 +    "jurisdiction": "DE",
 +    "sale_context": "distance",
-+    "tz": "Europe/Berlin",
-+    "buyer_tz": "Europe/Berlin"
++    "tz": "Europe/Paris",
++    "buyer_tz": "Europe/Paris"
 +  },
 +  "concluded_at": "2026-12-11T15:00:00+01:00",
 +  "expect_withdrawal_deadline": "2026-12-29T00:00:00+01:00",
@@ -950,49 +950,17 @@ index 0000000..c56c449
 +    }
 +  ]
 +}
-diff --git a/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
+diff --git a/local_services/fixtures/withdrawal/us-429-across-dst.json b/local_services/fixtures/withdrawal/us-429-across-dst.json
 new file mode 100644
-index 0000000..fdb565e
+index 0000000..dd0dd57
 --- /dev/null
-+++ b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
-@@ -0,0 +1,25 @@
-+{
-+  "id": "us-429-repair-visit-mixed-lines",
-+  "status": "open-question",
-+  "law": "16 CFR 429.0(a)(5) (read 7 Dec 2026 from the eCFR, current text)",
-+  "quote": "\"(5) In which the buyer has initiated the contact and specifically requested the seller to visit the buyer's home for the purpose of repairing or performing maintenance upon the buyer's personal property. If, in the course of such a visit, the seller sells the buyer the right to receive additional services or goods other than replacement parts necessarily used in performing the maintenance or in making the repairs, the sale of those additional goods or services would not fall within this exclusion\"",
-+  "scenario": {
-+    "jurisdiction": "US-OH",
-+    "tz": "America/New_York",
-+    "buyer_tz": "America/New_York",
-+    "buyer_requested_repair_visit": true
-+  },
-+  "concluded_at": "2027-02-11T18:00:00-05:00",
-+  "lines": [
-+    {
-+      "item": "repair labour and replacement valve",
-+      "expect_withdrawal_deadline": null
-+    },
-+    {
-+      "item": "new water softener sold during the same visit",
-+      "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00"
-+    }
-+  ],
-+  "why": "One visit, one quote, two different answers: the repair is excluded, the upsell is not. A single withdrawal_deadline per booking or per conversion cannot state this; the deadline has to be attachable per line item (or per commitment portion).",
-+  "consequence_for_the_draft": "#1165 0.3 carries one withdrawal_deadline per conversion. This fixture is the case that needs it per line."
-+}
-\ No newline at end of file
-diff --git a/local_services/fixtures/withdrawal/us-oh-429-across-dst.json b/local_services/fixtures/withdrawal/us-oh-429-across-dst.json
-new file mode 100644
-index 0000000..094dae1
---- /dev/null
-+++ b/local_services/fixtures/withdrawal/us-oh-429-across-dst.json
++++ b/local_services/fixtures/withdrawal/us-429-across-dst.json
 @@ -0,0 +1,20 @@
 +{
-+  "id": "us-oh-429-across-dst",
++  "id": "us-429-across-dst",
 +  "law": "16 CFR 429.1(a); 429.0(f)",
 +  "scenario": {
-+    "jurisdiction": "US-OH",
++    "jurisdiction": "US",
 +    "sale_context": "off_premises",
 +    "tz": "America/New_York",
 +    "buyer_tz": "America/New_York"
@@ -1008,17 +976,17 @@ index 0000000..094dae1
 +    }
 +  ]
 +}
-diff --git a/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json b/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json
+diff --git a/local_services/fixtures/withdrawal/us-429-presidents-day.json b/local_services/fixtures/withdrawal/us-429-presidents-day.json
 new file mode 100644
-index 0000000..284d143
+index 0000000..2a0045f
 --- /dev/null
-+++ b/local_services/fixtures/withdrawal/us-oh-429-presidents-day.json
++++ b/local_services/fixtures/withdrawal/us-429-presidents-day.json
 @@ -0,0 +1,25 @@
 +{
-+  "id": "us-oh-429-presidents-day",
++  "id": "us-429-presidents-day",
 +  "law": "16 CFR 429.1(a); 429.0(f) business day; 5 U.S.C. 6103 (Washington's Birthday, third Monday of February)",
 +  "scenario": {
-+    "jurisdiction": "US-OH",
++    "jurisdiction": "US",
 +    "sale_context": "off_premises",
 +    "tz": "America/New_York",
 +    "buyer_tz": "America/New_York"
@@ -1039,9 +1007,41 @@ index 0000000..284d143
 +    }
 +  ]
 +}
+diff --git a/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
+new file mode 100644
+index 0000000..e81bb15
+--- /dev/null
++++ b/local_services/fixtures/withdrawal/us-429-repair-visit-mixed-lines.json
+@@ -0,0 +1,25 @@
++{
++  "id": "us-429-repair-visit-mixed-lines",
++  "status": "open-question",
++  "law": "16 CFR 429.0(a)(5) (read 7 Dec 2026 from the eCFR, current text)",
++  "quote": "\"(5) In which the buyer has initiated the contact and specifically requested the seller to visit the buyer's home for the purpose of repairing or performing maintenance upon the buyer's personal property. If, in the course of such a visit, the seller sells the buyer the right to receive additional services or goods other than replacement parts necessarily used in performing the maintenance or in making the repairs, the sale of those additional goods or services would not fall within this exclusion\"",
++  "scenario": {
++    "jurisdiction": "US",
++    "tz": "America/New_York",
++    "buyer_tz": "America/New_York",
++    "buyer_requested_repair_visit": true
++  },
++  "concluded_at": "2027-02-11T18:00:00-05:00",
++  "lines": [
++    {
++      "item": "repair labour and replacement valve",
++      "expect_withdrawal_deadline": null
++    },
++    {
++      "item": "new water softener sold during the same visit",
++      "expect_withdrawal_deadline": "2027-02-17T00:00:00-05:00"
++    }
++  ],
++  "why": "One visit, one quote, two different answers: the repair is excluded, the upsell is not. A single withdrawal_deadline per booking or per conversion cannot state this; the deadline has to be attachable per line item (or per commitment portion).",
++  "consequence_for_the_draft": "#1165 0.3 carries one withdrawal_deadline per conversion. This fixture is the case that needs it per line."
++}
+\ No newline at end of file
 diff --git a/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json b/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json
 new file mode 100644
-index 0000000..642c353
+index 0000000..7722db3
 --- /dev/null
 +++ b/local_services/fixtures/withdrawal/us-on-premises-no-federal-right.json
 @@ -0,0 +1,20 @@
@@ -1049,7 +1049,7 @@ index 0000000..642c353
 +  "id": "us-on-premises-no-federal-right",
 +  "law": "16 CFR 429.0(a): the rule covers sales at a place other than the seller's place of business",
 +  "scenario": {
-+    "jurisdiction": "US-OH",
++    "jurisdiction": "US",
 +    "sale_context": "on_premises",
 +    "tz": "America/New_York",
 +    "buyer_tz": "America/New_York"
@@ -1242,7 +1242,7 @@ index 0000000..b528a1f
 +  absltest.main()
 diff --git a/local_services/holds/provisional_hold_test.py b/local_services/holds/provisional_hold_test.py
 new file mode 100644
-index 0000000..e4c7a08
+index 0000000..feef56f
 --- /dev/null
 +++ b/local_services/holds/provisional_hold_test.py
 @@ -0,0 +1,209 @@
@@ -1302,7 +1302,7 @@ index 0000000..e4c7a08
 +    s = self.scenario(
 +      kind="venue_date",
 +      starts=[VENUE_DATE],
-+      tz="Europe/Berlin",
++      tz="Europe/Paris",
 +      provisional_ttl="P7D",
 +    )
 +    return s["service_id"], s["slot_ids"][0]
@@ -1770,7 +1770,7 @@ index 0000000..9057501
 +"""Quote to job tests."""
 diff --git a/local_services/quote/quote_conversion_test.py b/local_services/quote/quote_conversion_test.py
 new file mode 100644
-index 0000000..8410d60
+index 0000000..8a5b7f2
 --- /dev/null
 +++ b/local_services/quote/quote_conversion_test.py
 @@ -0,0 +1,191 @@
@@ -1823,8 +1823,8 @@ index 0000000..8410d60
 +    spec = {
 +      "jurisdiction": "AT",
 +      "sale_context": "off_premises",
-+      "tz": "Europe/Vienna",
-+      "buyer_tz": "Europe/Vienna",
++      "tz": "Europe/Paris",
++      "buyer_tz": "Europe/Paris",
 +    }
 +    spec.update(law)
 +    return self.scenario(
@@ -1904,7 +1904,7 @@ index 0000000..8410d60
 +    "#1165 0.3 accepted_pending_reconfirmation, with the timing point "
 +    "proposed in #1165: after a late acceptance the contract is concluded "
 +    "when the business reconfirms, so the withdrawal clock starts there "
-+    "(Vienna worked case: valid_until 4 Jan, click 6 Jan, reconfirmed 11 Jan)"
++    "(worked case: valid_until 4 Jan, click 6 Jan, reconfirmed 11 Jan)"
 +  )
 +  def test_withdrawal_clock_starts_at_reconfirmation(self) -> None:
 +    """Counting from the click would end the right five days early."""
@@ -1988,7 +1988,7 @@ index 0000000..e22471f
 +"""Time zone and daylight saving tests."""
 diff --git a/local_services/time/dst_test.py b/local_services/time/dst_test.py
 new file mode 100644
-index 0000000..8ab4348
+index 0000000..b0d5124
 --- /dev/null
 +++ b/local_services/time/dst_test.py
 @@ -0,0 +1,139 @@
@@ -2040,7 +2040,7 @@ index 0000000..8ab4348
 +  ),
 +  (
 +    "eu_spring_forward",
-+    "Europe/Berlin",
++    "Europe/Paris",
 +    "2027-03-28",
 +    90,
 +    ("2027-03-28T01:30:00+01:00", "2027-03-28T04:00:00+02:00"),

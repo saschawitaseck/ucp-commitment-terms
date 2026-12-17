@@ -54,7 +54,7 @@ class ProvisionalHoldTest(LocalServicesIntegrationTestBase):
     s = self.scenario(
       kind="venue_date",
       starts=[VENUE_DATE],
-      tz="Europe/Berlin",
+      tz="Europe/Paris",
       provisional_ttl="P7D",
     )
     return s["service_id"], s["slot_ids"][0]

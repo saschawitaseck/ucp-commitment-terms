@@ -47,8 +47,8 @@ class QuoteToJobTest(LocalServicesIntegrationTestBase):
     spec = {
       "jurisdiction": "AT",
       "sale_context": "off_premises",
-      "tz": "Europe/Vienna",
-      "buyer_tz": "Europe/Vienna",
+      "tz": "Europe/Paris",
+      "buyer_tz": "Europe/Paris",
     }
     spec.update(law)
     return self.scenario(
@@ -128,7 +128,7 @@ class QuoteToJobTest(LocalServicesIntegrationTestBase):
     "#1165 0.3 accepted_pending_reconfirmation, with the timing point "
     "proposed in #1165: after a late acceptance the contract is concluded "
     "when the business reconfirms, so the withdrawal clock starts there "
-    "(Vienna worked case: valid_until 4 Jan, click 6 Jan, reconfirmed 11 Jan)"
+    "(worked case: valid_until 4 Jan, click 6 Jan, reconfirmed 11 Jan)"
   )
   def test_withdrawal_clock_starts_at_reconfirmation(self) -> None:
     """Counting from the click would end the right five days early."""

@@ -46,7 +46,7 @@ NIGHTS = (
   ),
   (
     "eu_spring_forward",
-    "Europe/Berlin",
+    "Europe/Paris",
     "2027-03-28",
     90,
     ("2027-03-28T01:30:00+01:00", "2027-03-28T04:00:00+02:00"),

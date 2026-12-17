@@ -18,6 +18,8 @@ from ucp_commitment.local_services import (as_doc, booking_level, converted_on, 
 from ucp_commitment.restatement import check, instrument_expiry
 from ucp_commitment.settle import settle
 
+from catalog_markers import partly, spec_assert
+
 FX = Path(__file__).resolve().parents[1] / "fixtures/local-services"
 load = lambda n: json.loads((FX / n).read_text())
 subset = lambda got, want: {k: got.get(k) for k in want} == want
@@ -27,13 +29,15 @@ subset = lambda got, want: {k: got.get(k) for k in want} == want
 HOLDS = {c["name"]: c for c in load("long-lead-hold.json")["cases"]}
 
 
+@spec_assert("REQ-SERVICES-HOLD-0001")  # reject a hold that outlives its authorization, absent on_instrument_lapse
 def test_a_120_day_hold_outlives_its_30_day_authorization_by_90_days():
-    c = HOLDS["melbourne_vineyard_hold_120_days"]
+    c = HOLDS["vineyard_hold_120_days"]
     assert subset(hold_backing(c["hold"]), c["expect"]["hold"])
 
 
+@spec_assert("REQ-SERVICES-HOLD-0002")  # apply on_instrument_lapse: agreed fee, or renew by the expiry
 def test_what_the_terms_can_say_about_a_hold_that_outlives_its_backing():
-    hold = HOLDS["melbourne_vineyard_hold_120_days"]["hold"]
+    hold = HOLDS["vineyard_hold_120_days"]["hold"]
     assert hold_backing({**hold, "on_instrument_lapse": {"fallback": "agreed_fee"}})["outcome"] == "fallback"
     renew = hold_backing({**hold, "on_instrument_lapse": {"renew": "ask the buyer to re-authorize the saved card"}})
     assert (renew["outcome"], renew["renew_by"]) == ("renew", "2027-01-14T11:00:00+11:00")
@@ -41,8 +45,12 @@ def test_what_the_terms_can_say_about_a_hold_that_outlives_its_backing():
     assert (hold_backing(short)["outcome"], hold_backing(short)["unbacked_days"]) == ("covered", 0)
 
 
+@spec_assert(
+    "REQ-SERVICES-HOLD-0003",  # at conversion, no authorization that expires before F
+    "REQ-SERVICES-DEPOSIT-0009",  # a captured deposit backs the booking through F
+)
 def test_converting_on_the_last_day_still_cannot_be_backed_by_any_authorization():
-    c = HOLDS["melbourne_vineyard_hold_120_days"]
+    c = HOLDS["vineyard_hold_120_days"]
     b = c["booking"]
     assert b["concluded_at"] == c["hold"]["expires_at"]
     got = check(as_doc(b), b["payment"]["instrument"])
@@ -59,8 +67,13 @@ def test_converting_on_the_last_day_still_cannot_be_backed_by_any_authorization(
         assert check(as_doc(with_clause), b["payment"]["instrument"])["outcome"] == outcome
 
 
+@spec_assert(
+    "REQ-SERVICES-HOLD-0004",  # F from the conversion, not from the hold
+    partly("REQ-SERVICES-HOLD-0005",  # expire the hold by the last conversion day that leaves F alone
+           "computes that day; no hold's expiry is compared with it"),
+)
 def test_f_depends_on_the_day_a_hold_is_converted():
-    c = HOLDS["lisbon_hold_until_four_days_before_the_event"]
+    c = HOLDS["venue_hold_until_four_days_before_the_event"]
     b, want = c["booking"], c["expect"]
     assert latest_conversion_that_leaves_f_alone(b) == date.fromisoformat(want["latest_conversion_day_that_leaves_f_alone"])
     got = {d: f_of(converted_on(b, date.fromisoformat(d))) for d in want["final_not_before_by_conversion_day"]}
@@ -72,8 +85,10 @@ def test_f_depends_on_the_day_a_hold_is_converted():
     assert hi == f_of(converted_on(b, dt(c["hold"]["expires_at"]).date()))
 
 
-def test_one_day_later_moves_f_by_two_days_because_5_october_is_a_holiday_in_portugal():
-    b = HOLDS["lisbon_hold_until_four_days_before_the_event"]["booking"]
+@spec_assert(partly("REQ-SERVICES-HOLD-0004",  # F from the conversion, not from the hold
+                    "two adjacent conversion days only, across one public holiday"))
+def test_one_day_later_moves_f_by_two_days_because_5_october_is_a_public_holiday_in_the_pt_calendar():
+    b = HOLDS["venue_hold_until_four_days_before_the_event"]["booking"]
     assert holidays.Portugal(years=2027).get(date(2027, 10, 5))
     f20, f21 = f_of(converted_on(b, date(2027, 9, 20))), f_of(converted_on(b, date(2027, 9, 21)))
     assert f21 - f20 == timedelta(days=2)
@@ -86,23 +101,28 @@ UCP_TYPES = Registry().with_resources(
      for n in ("payment_schedule.json", "amount.json", "description.json")])
 DEPOSIT = load("deposit-schedule.json")
 MOVE = DEPOSIT["move"]
-OSAKA = {c["name"]: c["booking"] for c in DEPOSIT["cases"]}
+CONCERT_HALL = {c["name"]: c["booking"] for c in DEPOSIT["cases"]}
 MADE = dt(MOVE["made_at"])
 
 
+@spec_assert(
+    "REQ-SERVICES-DEPOSIT-0001",  # instalments add up to the price
+    "REQ-SERVICES-DEPOSIT-0002",  # the last instalment is due before the start
+)
 def test_instalments_add_up_and_the_balance_is_before_the_event():
-    for b in OSAKA.values():
+    for b in CONCERT_HALL.values():
         assert sum(s["amount"] for s in b["payment"]["schedules"]) == b["price"]["amount"]
         assert dt(b["payment"]["schedules"][-1]["due_at"]) < dt(b["timing"]["starts_at"])
         assert all(i["status"] in ("paid", "unpaid") for i in instalments(b, dt("2026-12-19T00:00:00+09:00")))
 
 
+@spec_assert("REQ-SERVICES-DEPOSIT-0003")  # each instalment is a UCP payment_schedule
 def test_every_instalment_is_a_ucp_payment_schedule():
     """The instalments are UCP's own `payment_schedule` (dev.ucp.common.payment.terms), plus
     `kind`, `paid_at` and `due_rule`, which UCP's schema allows as extra members."""
     ucp = json.loads((V / "payment_schedule.json").read_text())
     v = Draft202012Validator(ucp, registry=UCP_TYPES, format_checker=FormatChecker())
-    for b in OSAKA.values():
+    for b in CONCERT_HALL.values():
         for s in b["payment"]["schedules"]:
             assert list(v.iter_errors(s)) == [], s["id"]
             assert s["type"] == ("immediate" if s["kind"] == "deposit" else "deferred")
@@ -110,15 +130,20 @@ def test_every_instalment_is_a_ucp_payment_schedule():
                                "due_at": "2027-03-22 17:00"})), "negative control: due_at must be an RFC 3339 date-time"
 
 
+@spec_assert("REQ-SERVICES-DEPOSIT-0004")  # due_at = starts_at minus the due_rule lead time
 def test_due_rules_agree_with_the_stated_due_dates():
-    for s in OSAKA["instalments_that_follow_the_event"]["payment"]["schedules"]:
+    for s in CONCERT_HALL["instalments_that_follow_the_event"]["payment"]["schedules"]:
         if "due_rule" in s:
             lead = timedelta(days=int(s["due_rule"]["before_starts_at"][1:-1]))
-            assert dt(s["due_at"]) == dt(OSAKA["instalments_that_follow_the_event"]["timing"]["starts_at"]) - lead
+            assert dt(s["due_at"]) == dt(CONCERT_HALL["instalments_that_follow_the_event"]["timing"]["starts_at"]) - lead
 
 
+@spec_assert(
+    "REQ-SERVICES-DEPOSIT-0005",  # restate F when the event moves
+    "REQ-SERVICES-DEPOSIT-0006",  # unpaid instalments due at or after F are not covered
+)
 def test_moving_the_event_earlier_strands_fixed_instalments_after_f():
-    b = OSAKA["fixed_dates_the_event_moves_earlier"]
+    b = CONCERT_HALL["fixed_dates_the_event_moves_earlier"]
     assert f_of(b).isoformat() == "2027-09-21T22:00:00+09:00"
     new = move_event(b, MOVE["new_starts_at"], MOVE["made_at"])
     assert new["final_not_before"] == "2027-05-18T22:00:00+09:00"
@@ -127,8 +152,12 @@ def test_moving_the_event_earlier_strands_fixed_instalments_after_f():
     assert sum(i["amount"] for i in got if i["status"] == "after_f") == 720000 == b["price"]["amount"] * 40 // 100
 
 
+@spec_assert(
+    "REQ-SERVICES-DEPOSIT-0005",  # restate F when the event moves
+    "REQ-SERVICES-DEPOSIT-0007",  # an instalment tied to the event can fall past due
+)
 def test_anchoring_instalments_to_the_event_leaves_one_already_due():
-    b = OSAKA["instalments_that_follow_the_event"]
+    b = CONCERT_HALL["instalments_that_follow_the_event"]
     new = move_event(b, MOVE["new_starts_at"], MOVE["made_at"])
     got = instalments(new, MADE)
     assert [i["status"] for i in got] == ["paid", "paid", "past_due", "unpaid"]
@@ -137,8 +166,10 @@ def test_anchoring_instalments_to_the_event_leaves_one_already_due():
     assert new["final_not_before"] == "2027-05-18T22:00:00+09:00"
 
 
+@spec_assert(partly("REQ-SERVICES-DEPOSIT-0008",  # the earliest start each kind of schedule allows
+                    "finds the boundary start for each kind of schedule and checks instalment status on both sides; refuses no move"))
 def test_how_early_each_kind_of_schedule_lets_the_event_move():
-    fixed, anchored = OSAKA["fixed_dates_the_event_moves_earlier"], OSAKA["instalments_that_follow_the_event"]
+    fixed, anchored = CONCERT_HALL["fixed_dates_the_event_moves_earlier"], CONCERT_HALL["instalments_that_follow_the_event"]
     lo_fixed, lo_anchored = earliest_start_fixed(fixed), earliest_start_anchored(anchored, MOVE["made_at"])
     assert lo_fixed.isoformat() == "2027-08-16T12:00:00+09:00"      # about five months after the move is made
     assert lo_anchored.isoformat() == "2027-06-08T10:00:00+09:00"   # made_at + 90 days
@@ -162,7 +193,7 @@ def test_lines_add_up_and_each_deadline_is_what_its_own_conclusion_gives():
         w = ln["withdrawal"]
         assert dt(w["deadline"]) == eu_withdrawal_deadline(ln["concluded_at"], w["jurisdiction"], w["tz"]), ln["line_id"]
     whit_monday = easter(2027) + timedelta(days=50)               # the day after Pentecost
-    assert whit_monday == date(2027, 5, 17) and whit_monday in holidays.country_holidays("DE", subdiv="HH", years=2027)
+    assert whit_monday == date(2027, 5, 17) and whit_monday in holidays.country_holidays("DE", years=2027)
 
 
 def test_one_deadline_per_booking_makes_a_late_add_on_a_free_cancel_of_everything():

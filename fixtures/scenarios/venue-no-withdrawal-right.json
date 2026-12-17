@@ -1,5 +1,5 @@
 {
-  "description": "Venue date in Germany, Art. 16(l): withdrawal_deadline is null, so a later 'withdrawal' releases nothing. The couple does not come; buyer-device check-in was declared.",
+  "description": "Venue date under Art. 16(l) of Directive 2011/83/EU: withdrawal_deadline is null, so a later 'withdrawal' releases nothing. The couple does not come; buyer-device check-in was declared.",
   "terms_fixture": "fixtures/terms/venue-de.json",
   "business_profile": "https://venue.example/.well-known/ucp",
   "declared_sources": [
